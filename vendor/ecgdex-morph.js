@@ -1,0 +1,955 @@
+/* ════════════════════════════════════════════════════════════════════════
+ * Copyright 2026 Michal Planicka
+ * SPDX-License-Identifier: Apache-2.0
+   ECGDex · MORPHOLOGY · ECTOPY · RHYTHM  (ecgdex-morph.js)
+   ────────────────────────────────────────────────────────────────────────
+   The "second half" of single-lead ECG — everything beyond RR/HRV:
+     · median-beat template from high-SQI normal beats
+     · delineation → QRS duration · QT · QTc (Bazett + Fridericia) · PR ·
+       ST level · P/T/R amplitudes  (Tier 3 — DIRECTIONAL within-subject trends,
+       single lead ≠ 12-lead, honestly flagged)
+     · per-beat classification N / PVC(V) / PAC(S) → counts · burden · couplets ·
+       runs(VT flag) · bigeminy · longest run   (Tier 1 — solid)
+     · AF screen from RR irregularity (Shannon entropy of ΔRR + CV) — SCREEN ONLY,
+       P-wave weak at 130 Hz   (Tier 2)
+   Exposes window.ECGMorph.  Pure functions; no UI.
+   ════════════════════════════════════════════════════════════════════════ */
+(function (global) {
+  'use strict';
+
+  /* §∅ A2 (Tern batch 255) — THE MEAN OF NOTHING IS NOT 0, AND NEITHER IS THE MEDIAN. Both helpers
+     answered a legal value over an empty array. A 0 µV amplitude, a 0 ms width and a 0 ms median RR
+     are each legal in this file, so no caller could tell that answer from a measurement. Both answer
+     null now, and `std` inherits the absence through `mean`. Every call site below either proves its
+     array non-empty at the line above it, or refuses under its own name.
+     @param {ArrayLike<number>} a @returns {number|null} */
+  const mean = (a) => {
+    if (!a.length) return null;
+    let s = 0;
+    for (let i = 0; i < a.length; i++) s += a[i];
+    return s / a.length;
+  };
+  /** @param {ArrayLike<number>} a @returns {number|null} */
+  const std = (a) => {
+    const m = mean(a);
+    if (m == null) return null;
+    let s = 0;
+    for (let i = 0; i < a.length; i++) s += (a[i] - m) * (a[i] - m);
+    return Math.sqrt(s / a.length);
+  };
+  /** @param {ArrayLike<number>} a @returns {number|null} */
+  const median = (a) => {
+    if (!a.length) return null;
+    const s = [...a].sort((x, y) => x - y),
+      n = s.length;
+    return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2;
+  };
+
+  // ─── local (windowed) median RR around beat k, normal beats only ───────────────
+  function localMedRR(rr, k, half) {
+    const seg = [];
+    for (let j = Math.max(1, k - half); j <= Math.min(rr.length - 1, k + half); j++) {
+      if (j !== k && rr[j] >= 300 && rr[j] <= 2000) seg.push(rr[j]);
+    }
+    /* §∅ — NO NEIGHBOUR IS NO LOCAL MEDIAN. `median([])` answered 0 before A2, so this line fell back
+       to the beat's own RR and then to a flat 900 ms. Both arms are claims. `rr[k]` makes
+       `prem = rr[k] / lm` exactly 1, which asserts the beat is on time; 900 asserts a 67 bpm
+       neighbourhood nothing measured. The caller now reads `null` and declines to type the beat. */
+    return seg.length ? median(seg) : null;
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
+  //  PER-BEAT CLASSIFICATION  → N (normal) · V (PVC) · S (PAC)
+  //  features: prematurity (rr / local-median) · QRS width (band-passed energy) ·
+  //  template cross-correlation · compensatory pause.
+  // ════════════════════════════════════════════════════════════════════════
+  /* ∅ A1 (Tern batch 255) — THE BLANKING RUNS REACH THIS ROAD TOO. `medianBeat`, `medianBeatFrom`
+     and `qtcTrend` already take the spans, and these two read the SAME raw samples: the width, the
+     template, the correlation and the alternans templates are all built from them. A beat inside a
+     run therefore carried a manufactured waveform into the burdens and into the 47 µV flag. The
+     parameter sits LAST and optional, so a caller holding no sidecar keeps today's bytes.
+     @param {Int16Array|Float64Array} int16 @param {ArrayLike<number>} bp @param {number} fs
+     @param {ArrayLike<number>} refIdx @param {ArrayLike<number>} rr @param {ArrayLike<number>} sqi
+     @param {{first:number,n:number}[]} [blankSpans] */
+  function classifyBeats(int16, bp, fs, refIdx, rr, sqi, blankSpans) {
+    const _blank = _blankSpans(blankSpans);
+    let nBlanked = 0;
+    const n = refIdx.length;
+    const peakI = new Int32Array(n);
+    for (let k = 0; k < n; k++) peakI[k] = Math.round(refIdx[k]);
+    const halfQ = Math.round(0.09 * fs); // ±90 ms QRS search half-window
+
+    // per-beat QRS width (ms) from band-passed |bp| energy
+    const qrsW = new Float32Array(n);
+    for (let k = 0; k < n; k++) {
+      const i = peakI[k],
+        s = Math.max(0, i - halfQ),
+        e = Math.min(bp.length - 1, i + halfQ);
+      let pk = 0;
+      for (let j = s; j <= e; j++) {
+        const a = Math.abs(bp[j]);
+        if (a > pk) pk = a;
+      }
+      /* §∅ — NO ENERGY IN THE WINDOW IS NO QRS, NOT A WIDTH THE SIZE OF THE SEARCH WINDOW. `thr` is a
+         fraction of the window's OWN peak, so a window the band-pass flattened (a dead lead, a
+         rail-saturated stretch, a padded tail) made `thr` 0 and `Math.abs(bp[j]) >= 0` true for every
+         sample, zeros included: `lo` walked to `s`, `hi` to `e`, and `qrsW[k]` became the whole span —
+         184.6 ms at 130 Hz. That number sits INSIDE the 30-200 ms plausibility band, so `medW`
+         published 185 ms as a measured median over every beat of such a record, and the export
+         promoted it to the canonical `qrsDur`. A widened QRS is the conduction-delay reading, so the
+         one number invented here was the clinically meaningful one. The beat is refused instead:
+         `qrsW[k]` keeps its 0, which the plausibility filter below already rejects, and `medW` is null
+         when nothing measured — the same shape as `qrsSaturated` and `qtSaturated` in `delineate`. */
+      if (!(pk > 0)) continue;
+      /* ∅ A1 — the beat's own search window meets a run the box did not measure, so no width can be
+         read from it. `qrsW[k]` keeps its 0, which the 30-200 ms filter below already rejects, and
+         `beatsBlanked` publishes the population that refusal costs. */
+      if (_runHit(_blank, s, e - s + 1)) {
+        nBlanked++;
+        continue;
+      }
+      const thr = 0.25 * pk;
+      let lo = i,
+        hi = i;
+      for (let j = i; j >= s; j--) {
+        if (Math.abs(bp[j]) >= thr) lo = j;
+        else break;
+      }
+      for (let j = i; j <= e; j++) {
+        if (Math.abs(bp[j]) >= thr) hi = j;
+        else break;
+      }
+      qrsW[k] = ((hi - lo) / fs) * 1000;
+    }
+    /* §∅ — A WIDTH NO BEAT PRODUCED IS NOT 0 ms. The 30-200 ms filter can reject every beat (a flat
+       or saturated stretch), and `median([])` answered 0 before A2. That 0 propagated three ways: the
+       template filter below excluded every beat because `qrsW[k] > 0` holds, `wide` read TRUE for
+       every beat, and the return published `medW: 0` as a measured QRS width. The app renders it in
+       prose and in `medianQRSWidthMs`. `widthsPlausible` publishes what the median rests on. */
+    const wPlausible = Array.from(qrsW).filter((w) => w > 30 && w < 200);
+    const medW = wPlausible.length ? median(wPlausible) : null;
+
+    // normal template (raw, baseline-removed) from beats with rr≈median & high SQI & normal width
+    const tHalf = Math.round(0.07 * fs),
+      tLen = 2 * tHalf + 1;
+    const acc = new Float64Array(tLen);
+    let nAcc = 0;
+    const medRR = median(Array.from(rr).filter((v) => v >= 300 && v <= 2000));
+    /* §∅ A2 — NO PLAUSIBLE INTERVAL IS NO RATE TO MATCH AGAINST. The template takes beats whose RR
+       sits near the record's median, and with no plausible interval there is no median. The bounds
+       are NaN then, so every comparison below reads false and no beat accumulates — which is the
+       same refusal `haveTmpl` already carries, rather than a match against a 0 ms median. */
+    const _tLo = medRR == null ? NaN : 0.88 * medRR,
+      _tHi = medRR == null ? NaN : 1.12 * medRR;
+    for (let k = 2; k < n - 2; k++) {
+      if (sqi[k] < 0.6) continue;
+      if (!(rr[k] >= _tLo && rr[k] <= _tHi)) continue;
+      if (medW != null && qrsW[k] > medW * 1.25) continue;
+      const i = peakI[k];
+      if (i - tHalf < 0 || i + tHalf >= int16.length) continue;
+      if (_runHit(_blank, i - tHalf, tLen)) continue; // ∅ A1 — no sample, so no template contribution
+      const b = int16[i - tHalf];
+      for (let j = 0; j < tLen; j++) acc[j] += int16[i - tHalf + j] - b;
+      nAcc++;
+      if (nAcc >= 400) break;
+    }
+    /* §∅ — `nAcc === 0` MEANS NO TEMPLATE WAS MEASURED. The `|| 1` divisor turned an empty
+       accumulator into a flat zero template, `std` then fell back to its own `|| 1`, and every beat
+       was correlated against a line. The correlations that came out were arithmetic, not
+       measurements. `haveTmpl` carries that absence to the correlation loop and to `template`. */
+    const haveTmpl = nAcc > 0;
+    const tmpl = new Float64Array(tLen);
+    if (haveTmpl) for (let j = 0; j < tLen; j++) tmpl[j] = acc[j] / nAcc;
+    // normalize template
+    // `tmpl` holds `tLen` elements, and `tLen` is 2 * tHalf + 1, so both helpers measure something
+    let tm = /** @type {number} */ (mean(Array.from(tmpl))),
+      ts = /** @type {number} */ (std(Array.from(tmpl))) || 1;
+    const tN = tmpl.map((v) => (v - tm) / ts);
+
+    /* §∅ — A CORRELATION NOBODY COMPUTED IS NOT 1.0. A beat within `tHalf` of either record edge has
+       no window to correlate, and this loop answered a PERFECT match, the single most reassuring
+       value in the range. `lowCorr` then read false and the beat could never be called a PVC on
+       morphology. A plain array holds `null`, which a `Float32Array` cannot. `corrMeasured` below
+       publishes how many beats carry a real figure. */
+    const corr = new Array(n).fill(null);
+    for (let k = 0; k < n; k++) {
+      const i = peakI[k];
+      if (!haveTmpl || i - tHalf < 0 || i + tHalf >= int16.length) continue;
+      // ∅ A1 — a correlation against samples the box never wrote is arithmetic, not a measurement
+      if (_runHit(_blank, i - tHalf, tLen)) continue;
+      let s = 0,
+        ss = 0;
+      const win = new Float64Array(tLen);
+      for (let j = 0; j < tLen; j++) {
+        const v = int16[i - tHalf + j];
+        win[j] = v;
+        s += v;
+        ss += v * v;
+      }
+      const m = s / tLen,
+        sd = Math.sqrt(Math.max(1e-6, ss / tLen - m * m));
+      let c = 0;
+      for (let j = 0; j < tLen; j++) c += ((win[j] - m) / sd) * tN[j];
+      corr[k] = c / tLen;
+    }
+
+    // classify
+    /* ∅ AND NEITHER IS A BEAT THE LOOP NEVER REACHES. The loop below runs k = 1 … n - 2, because
+       beat 0 has no left neighbour for `localMedRR` and beat n - 1 has no `rr[k + 1]` for the pause
+       test. A default of 'N' then published those two edges as NORMAL beats that nothing examined:
+       they entered `beatsAssessed`, which divides `pvcBurden`, and beat 0 could stand as the 'N'
+       half of a bigeminy cycle, and `medianBeat` could take either edge as a template. The default
+       is 'U' — the vocabulary this file already owns for a beat it cannot describe — and a beat is
+       typed 'N' below only where the three measurements described it. */
+    const types = new Array(n).fill('U');
+    for (let k = 1; k < n - 1; k++) {
+      /* ∅ NOT CLEAN ENOUGH TO CLASSIFY IS NOT "NORMAL". Declining to call ectopy on a dirty beat is
+         deliberate and right — it avoids artifact-driven false runs — but the beat was then TYPED
+         'N', which asserts the opposite of what was established. Both halves of that pushed the
+         burden DOWN, the reassuring direction: a real PVC inside a noisy stretch was counted as
+         normal, AND it still inflated the denominator below. 'U' keeps the original refusal and
+         drops the false claim. */
+      if (sqi[k] < 0.55) {
+        types[k] = 'U';
+        continue;
+      }
+      const lm = localMedRR(rr, k, 8);
+      /* ∅ — AND NEITHER IS AN UNMEASURED MORPHOLOGY. Every test below rests on three measurements:
+         the local median RR, the energy-median width and the template correlation. Each one can be
+         absent, and each absence used to arrive as a number that decided the beat: no neighbour read
+         as on-time, no plausible width read as wide, no template read as a perfect match. A beat the
+         three cannot describe is UNASSESSABLE, which is what 'U' already means here, and
+         `beatsAssessed` already annotates the coverage it costs. */
+      if (lm == null || medW == null || corr[k] == null) {
+        types[k] = 'U';
+        continue;
+      }
+      const prem = rr[k] / lm;
+      const wide = qrsW[k] > medW * 1.6;
+      const lowCorr = corr[k] < 0.6;
+      const nextPause = k + 1 < n ? rr[k + 1] / lm : 1;
+      // the three measurements described this beat, so 'N' here means a beat observed to be normal
+      types[k] = 'N';
+      if (prem < 0.84) {
+        // clearly premature beat
+        if (wide || lowCorr)
+          types[k] = 'V'; // wide OR bizarre morphology → PVC
+        else types[k] = 'S'; // narrow + normal morphology → PAC
+      } else if (wide && lowCorr && nextPause > 1.18 && prem < 0.97) {
+        types[k] = 'V'; // late/interpolated PVC
+      }
+    }
+
+    // rhythm aggregation
+    let nAssessed = 0;
+    for (let k = 0; k < n; k++) if (types[k] !== 'U') nAssessed++;
+    let nV = 0,
+      nS = 0,
+      couplets = 0,
+      longestRun = 0,
+      run = 0,
+      bigemCycles = 0;
+    for (let k = 0; k < n; k++) {
+      if (types[k] === 'V') {
+        nV++;
+        run++;
+        if (run > longestRun) longestRun = run;
+        if (k > 0 && types[k - 1] === 'V') couplets++;
+      } else {
+        run = 0;
+      }
+      if (types[k] === 'S') nS++;
+      // bigeminy: N,V alternation
+      // an UNASSESSED beat cannot complete a bigeminy pattern it was never shown to be part of;
+      // 'N' here must mean a beat observed to be normal, which is why the test is explicit
+      if (k >= 3 && types[k] === 'V' && types[k - 1] === 'N' && types[k - 2] === 'V' && types[k - 3] === 'N') bigemCycles++;
+    }
+    // runs ≥3 → ventricular run / NSVT flag
+    let runsGE3 = 0,
+      r2 = 0;
+    for (let k = 0; k < n; k++) {
+      if (types[k] === 'V') {
+        r2++;
+      } else {
+        if (r2 >= 3) runsGE3++;
+        r2 = 0;
+      }
+    }
+    if (r2 >= 3) runsGE3++;
+
+    return {
+      types,
+      qrsW,
+      corr,
+      medW: medW != null ? +medW.toFixed(0) : null,
+      widthsPlausible: wPlausible.length,
+      /* ∅ A1 — beats whose own QRS window met a blanking run. Each one keeps its 'U' type, because
+         no width, no template contribution and no correlation could be read from it. */
+      beatsBlanked: nBlanked,
+      corrMeasured: corr.reduce((c, v) => c + (v != null ? 1 : 0), 0),
+      /* ∅ A count over nothing assessed is not 0. The burdens below already refuse, and these
+         two raw counts travelled past that refusal into the export and onto three tiles. */
+      nPVC: nAssessed > 0 ? nV : null,
+      nPAC: nAssessed > 0 ? nS : null,
+      /* ∅ A burden is a rate over the beats that were ASSESSED. Dividing by every beat counted the
+         unclassifiable ones in the denominator while they could never appear in the numerator, so
+         each one strictly diluted the burden — and these figures drive severity bands at 0.5 % and
+         3 %. Reduced coverage ANNOTATES (§∅, 2026-09-17), so the value stands and `beatsAssessed`
+         publishes what it rests on; if nothing was assessable the rate is null, not 0. */
+      beatsAssessed: nAssessed,
+      beatsUnassessed: n - nAssessed,
+      pvcBurden: nAssessed > 0 ? +((nV / nAssessed) * 100).toFixed(2) : null,
+      pacBurden: nAssessed > 0 ? +((nS / nAssessed) * 100).toFixed(2) : null,
+      ectopyBurden: nAssessed > 0 ? +(((nV + nS) / nAssessed) * 100).toFixed(2) : null,
+      couplets,
+      longestRun,
+      runsGE3,
+      bigeminyCycles: bigemCycles,
+      template: haveTmpl ? Array.from(tmpl) : null,
+      tHalf,
+      nTemplate: nAcc
+    };
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
+  //  MEDIAN-BEAT TEMPLATE  (full P-QRS-T window) from high-SQI NORMAL beats
+  //  → used for delineation. Robust per-sample median across a subset of beats.
+  // ════════════════════════════════════════════════════════════════════════
+  /* ∅ F2 (Tern batch 186) — A BLANKED SAMPLE IS NOT A WAVEFORM. The optical and ECG sidecars mark
+     a run of samples the device did not measure (`<base>RUNS.txt`, `PPG-ABSENCE-AS-VALUE`), and the
+     beat detector still finds a peak at the edge of such a run. Every morphology figure here reads
+     the SAMPLES around a beat, so one blanked beat in a template contributes a manufactured
+     waveform. The runs arrive in SAMPLES on the raw axis, which is the axis `refIdx` indexes — the
+     folded beat-axis seconds the epoch engine reads would sit a whole dead time early.
+     THE OVERLAP RULE KEEPS ONE BODY, `ECGDSP.intersectsRun`. The capture-host trio worker is held to
+     the same call by its own leg, for the reason that applies here too: a mirrored half-open
+     predicate is the line no gate ever compares. An empty run list answers before the call, so a
+     direct caller of `medianBeat` needs no node beside it.
+     @param {{first:number,n:number}[]} spans @param {number} i0 @param {number} len */
+  function _runHit(spans, i0, len) {
+    if (!spans.length) return false;
+    return global.ECGDSP.intersectsRun(spans, i0, len);
+  }
+  /** @param {any} opt @returns {{first:number,n:number}[]} the runs, in SAMPLES as the box wrote them */
+  function _blankSpans(opt) {
+    if (!Array.isArray(opt)) return [];
+    return opt.filter((b) => b && Number.isFinite(b.first) && b.n > 0);
+  }
+  function medianBeat(int16, fs, refIdx, rr, sqi, types, blankSpans) {
+    const _blank = _blankSpans(blankSpans);
+    const pre = Math.round(0.32 * fs),
+      post = Math.round(0.46 * fs),
+      L = pre + post + 1;
+    const medRR = median(Array.from(rr).filter((v) => v >= 300 && v <= 2000));
+    /* §∅ A2 — the RR match below has no median to match against, and the return publishes that
+       median as a measured figure. The template refuses under its own name instead. */
+    if (medRR == null) return { beat: null, pre, post, L, fs, nUsed: 0, medRR: null, valid: false, invalidReason: 'no-plausible-interval' };
+    const rWin = Math.round(0.03 * fs); // ±30 ms re-find window for raw R-peak
+    // try progressively looser SQI gates so real (noisier) recordings still build a beat
+    for (const sqiGate of [0.65, 0.5, 0.35, 0]) {
+      const cols = [];
+      for (let j = 0; j < L; j++) cols.push([]);
+      let used = 0;
+      const stride = Math.max(1, Math.floor(refIdx.length / 700));
+      for (let k = 2; k < refIdx.length - 2; k += stride) {
+        if (sqi[k] < sqiGate || types[k] !== 'N') continue;
+        if (rr[k] < 0.85 * medRR || rr[k] > 1.15 * medRR) continue;
+        let i = Math.round(refIdx[k]);
+        if (i - pre < 0 || i + post >= int16.length) continue;
+        // snap to the true raw R-peak (|max|) within ±30 ms — refIdx is on the band-passed signal
+        let bi = i,
+          bv = Math.abs(int16[i]);
+        for (let j = Math.max(0, i - rWin); j <= Math.min(int16.length - 1, i + rWin); j++) {
+          const a = Math.abs(int16[j]);
+          if (a > bv) {
+            bv = a;
+            bi = j;
+          }
+        }
+        i = bi;
+        if (i - pre < 0 || i + post >= int16.length) continue;
+        if (_runHit(_blank, i - pre, pre + post + 1)) continue; // ∅ F2 — the beat's own window meets a blanking run
+        const b = median([int16[i - pre], int16[i - pre + 1], int16[i - pre + 2], int16[i - pre + 3]]);
+        for (let j = 0; j < L; j++) cols[j].push(int16[i - pre + j] - b);
+        used++;
+      }
+      if (used >= 8) {
+        const beat = new Float64Array(L);
+        /* §∅ A2 — EVERY USED BEAT PUSHED TO EVERY COLUMN, so each column holds `used` values and
+           the median measures something. The arm answered 0 for an empty column, which is a legal
+           µV sample here; the template refuses as a whole instead, so a later change to the push
+           above cannot publish a flat sample inside a measured waveform. */
+        let _colGap = -1;
+        for (let j = 0; j < L; j++) {
+          const _m = median(cols[j]);
+          if (_m == null) {
+            _colGap = j;
+            break;
+          }
+          beat[j] = _m;
+        }
+        if (_colGap >= 0) return { beat: null, pre, post, L, fs, nUsed: used, medRR: +medRR.toFixed(0), valid: false, invalidReason: 'template-column-empty' };
+        // validity: R peak must actually stand out from baseline
+        const B = /** @type {number} */ (mean(Array.from(beat).slice(0, Math.max(1, Math.round(0.05 * fs)))));
+        const Ramp = Math.abs(beat[pre] - B);
+        if (Ramp >= 80) return { beat: Array.from(beat), pre, post, L, fs, nUsed: used, medRR: +medRR.toFixed(0), valid: true };
+      }
+    }
+    return { beat: null, pre, post, L, fs, nUsed: 0, medRR: +medRR.toFixed(0), valid: false };
+  }
+
+  // ─── median beat restricted to a SUBSET of beat indices (for the QTc trend) ───
+  function medianBeatFrom(int16, fs, refIdx, rr, sqi, types, kList, blankSpans) {
+    const _blank = _blankSpans(blankSpans);
+    const pre = Math.round(0.32 * fs),
+      post = Math.round(0.46 * fs),
+      L = pre + post + 1;
+    const medRR = median(kList.map((k) => rr[k]).filter((v) => v >= 300 && v <= 2000));
+    // §∅ A2 — no plausible interval among the listed beats, so no median to match them against
+    if (medRR == null) return { beat: null, pre, post, L, fs, nUsed: 0, medRR: null, valid: false, invalidReason: 'no-plausible-interval' };
+    const rWin = Math.round(0.03 * fs);
+    for (const sqiGate of [0.6, 0.45, 0.3, 0]) {
+      const cols = [];
+      for (let j = 0; j < L; j++) cols.push([]);
+      let used = 0;
+      const stride = Math.max(1, Math.floor(kList.length / 300));
+      for (let kk = 0; kk < kList.length; kk += stride) {
+        const k = kList[kk];
+        if (sqi[k] < sqiGate || types[k] !== 'N') continue;
+        if (rr[k] < 0.85 * medRR || rr[k] > 1.15 * medRR) continue;
+        let i = Math.round(refIdx[k]);
+        if (i - pre < 0 || i + post >= int16.length) continue;
+        let bi = i,
+          bv = Math.abs(int16[i]);
+        for (let j = Math.max(0, i - rWin); j <= Math.min(int16.length - 1, i + rWin); j++) {
+          const a = Math.abs(int16[j]);
+          if (a > bv) {
+            bv = a;
+            bi = j;
+          }
+        }
+        i = bi;
+        if (i - pre < 0 || i + post >= int16.length) continue;
+        if (_runHit(_blank, i - pre, pre + post + 1)) continue; // ∅ F2 — the beat's own window meets a blanking run
+        const b = median([int16[i - pre], int16[i - pre + 1], int16[i - pre + 2], int16[i - pre + 3]]);
+        for (let j = 0; j < L; j++) cols[j].push(int16[i - pre + j] - b);
+        used++;
+      }
+      if (used >= 8) {
+        const beat = new Float64Array(L);
+        // §∅ A2 — see `medianBeat`: every used beat pushed to every column, and an empty one refuses
+        let _colGap = -1;
+        for (let j = 0; j < L; j++) {
+          const _m = median(cols[j]);
+          if (_m == null) {
+            _colGap = j;
+            break;
+          }
+          beat[j] = _m;
+        }
+        if (_colGap >= 0) return { beat: null, pre, post, L, fs, nUsed: used, medRR: +medRR.toFixed(0), valid: false, invalidReason: 'template-column-empty' };
+        const B = /** @type {number} */ (mean(Array.from(beat).slice(0, Math.max(1, Math.round(0.05 * fs)))));
+        const Ramp = Math.abs(beat[pre] - B);
+        if (Ramp >= 80) return { beat: Array.from(beat), pre, post, L, fs, nUsed: used, medRR: +medRR.toFixed(0), valid: true };
+      }
+    }
+    return { beat: null, pre, post, L, fs, nUsed: 0, medRR: +medRR.toFixed(0), valid: false };
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
+  //  NOCTURNAL QTc TREND  — windowed median-beat delineation across the record.
+  //  Per ~15-min window: build a median beat from that window's clean normal beats,
+  //  delineate → QTc. The cross-node feed GlucoDex lines up against overnight glucose
+  //  (rising QTc as glucose falls = the beat-level hypoglycemia⟷repolarisation link).
+  //  Tier 3 — within-subject TREND, single lead ≠ 12-lead.
+  // ════════════════════════════════════════════════════════════════════════
+  function qtcTrend(int16, fs, refIdx, rr, sqi, types, winMin, medW, opts) {
+    const _blank = _blankSpans(opts && opts.blankSpans);
+    const _refused = opts && Array.isArray(opts.refused) ? opts.refused : [];
+    winMin = winMin || 15;
+    const n = refIdx.length;
+    if (n < 60) return null;
+    const tSec = (k) => refIdx[k] / fs;
+    const t0 = tSec(0),
+      tN = tSec(n - 1),
+      span = tN - t0;
+    if (span < winMin * 60 * 1.5) return null; // need ≥~1.5 windows to be a trend
+    const winSec = winMin * 60,
+      out = [];
+    let k0 = 0;
+    for (let w0 = t0; w0 < tN; w0 += winSec) {
+      const w1 = w0 + winSec;
+      while (k0 < n && tSec(k0) < w0) k0++;
+      const idxs = [];
+      for (let k = k0; k < n && tSec(k) < w1; k++) idxs.push(k);
+      if (idxs.length >= 40) {
+        /* ∅ F2 — A WINDOW THAT MEETS A BLANKING RUN REFUSES, AND IT SAYS SO. The template below
+           reads the samples of 40 or more beats, so one blanked stretch inside the window delineates
+           a QT the device never recorded. Dropping the window silently left a trend whose gap a
+           reader took for a quiet hour. The reason is the one the epoch engine already publishes. */
+        const _ws0 = Math.round(w0 * fs);
+        if (_runHit(_blank, _ws0, Math.round(w1 * fs) - _ws0)) {
+          _refused.push({ tMin: +(w0 / 60).toFixed(1), nBeats: idxs.length, reason: 'blanking-run' });
+          continue;
+        }
+        const mb = medianBeatFrom(int16, fs, refIdx, rr, sqi, types, idxs, _blank);
+        if (medW != null) mb.medW = medW;
+        const d = delineate(mb);
+        if (d.valid && d.qtcBazett != null) {
+          out.push({ tMin: +(w0 / 60).toFixed(1), qtc: d.qtcBazett, qtcFridericia: d.qtcFrid, qt: d.qt, qrsDur: d.qrsDur, qrsSaturated: !!d.qrsSaturated, nBeats: mb.nUsed });
+        }
+      }
+    }
+    if (out.length < 2) return null;
+    // Delineation-stability guard: a per-window QTc that jumps far from the robust
+    // trend median is a T-end / QRS-saturation delineation artifact (lead-vector flip),
+    // NOT a physiological repolarisation change — flag it so a spurious "QTc cliff"
+    // isn't read as a hypoglycemia signal. Values are kept; windows are only annotated.
+    //
+    // This median is only trustworthy because `delineate` now WITHHOLDS a window-edge-
+    // pinned QTc (qtSaturated → qtcBazett null → the window never reaches `out`). While
+    // those windows were admitted they could form the MAJORITY, making the median itself
+    // the pinned value — so the windows exceeding 60 ms were the CORRECTLY delineated
+    // ones, and the export told consumers to discard exactly those. Do not re-admit a
+    // saturated window here without also making this reference robust to it.
+    if (out.length >= 3) {
+      const _qs = out
+        .map((w) => w.qtc)
+        .slice()
+        .sort((a, b) => a - b);
+      const _med = _qs[_qs.length >> 1];
+      for (const w of out) w.unstable = Math.abs(w.qtc - _med) > 60;
+    }
+    return out;
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
+  //  T-WAVE ALTERNANS  (MMA — Modified Moving Average, Nearing/Verrier)
+  //  Beat-to-beat ABAB alternation of the ST-T complex amplitude (µV). Two running
+  //  averaged templates (odd / even beats) updated with a capped step; TWA = max
+  //  |odd − even| across the ST-T window. ≥47 µV = abnormal (MTWA marker of
+  //  electrical instability). RR-matched normal beats only. Single lead, screen.
+  // ════════════════════════════════════════════════════════════════════════
+  /* ∅ A1 — the alternans templates read the ST-T samples of each beat, so they take the blanking
+     runs for the reason `medianBeat` does. The parameter sits last and optional.
+     @param {{first:number,n:number}[]} [blankSpans] */
+  function tWaveAlternans(int16, fs, refIdx, rr, sqi, types, blankSpans) {
+    const _blank = _blankSpans(blankSpans);
+    let nBlanked = 0;
+    const n = refIdx.length;
+    if (n < 60) return null;
+    const pre = Math.round(0.03 * fs);
+    const js = Math.round(0.08 * fs),
+      je = Math.round(0.4 * fs),
+      L = je - js; // ST-T window after R
+    if (L < 4) return null;
+    const medRR = median(Array.from(rr).filter((v) => v >= 300 && v <= 2000));
+    // §∅ A2 — the RR match below is the whole beat-selection rule, so no median is no selection
+    if (medRR == null) return null;
+    let A = null,
+      B = null,
+      parity = 0,
+      used = 0;
+    const CAP = 32; // µV step cap (classic MMA)
+    for (let k = 2; k < n - 2; k++) {
+      if (sqi[k] < 0.6 || types[k] !== 'N') continue;
+      if (rr[k] < 0.85 * medRR || rr[k] > 1.15 * medRR) continue; // exclude RR-driven T changes
+      const i = Math.round(refIdx[k]);
+      if (i + je >= int16.length || i - pre < 0) continue;
+      /* ∅ A1 — the beat's whole ST-T window, baseline samples included. A run inside it would reach
+         both running templates and the 47 µV flag they decide. */
+      if (_runHit(_blank, i - pre, pre + je + 1)) {
+        nBlanked++;
+        continue;
+      }
+      const base = /** @type {number} */ (median([int16[i - pre], int16[i - pre + 1], int16[i - pre + 2]]));
+      const vec = new Float64Array(L);
+      for (let j = 0; j < L; j++) vec[j] = int16[i + js + j] - base;
+      if (!A) {
+        A = vec.slice(0);
+        B = vec.slice(0);
+        parity ^= 1;
+        used++;
+        continue;
+      }
+      const cur = parity ? A : B;
+      for (let j = 0; j < L; j++) {
+        let d = vec[j] - cur[j];
+        if (d > CAP) d = CAP;
+        else if (d < -CAP) d = -CAP;
+        cur[j] += d / 8;
+      }
+      parity ^= 1;
+      used++;
+    }
+    if (used < 40 || !A) return null;
+    let twa = 0;
+    for (let j = 0; j < L; j++) {
+      const d = Math.abs(A[j] - B[j]);
+      if (d > twa) twa = d;
+    }
+    return { uv: +twa.toFixed(0), nBeats: used, beatsBlanked: nBlanked, abnormal: twa >= 47, method: 'MMA (modified moving average, ST-T window)' };
+  }
+  function delineate(mb) {
+    if (!mb || !mb.valid || !mb.beat) {
+      return {
+        valid: false,
+        baseline: null,
+        qrsDur: null,
+        qrsSaturated: false,
+        tPresent: false, // never searched — no median beat to delineate
+        qtReason: 'no-median-beat',
+        prSaturated: false, // never searched — no median beat to delineate
+        qt: null,
+        qtcBazett: null,
+        qtcFrid: null,
+        pr: null,
+        st: null,
+        Ramp: null,
+        Tamp: null,
+        Pamp: null,
+        pPresent: false,
+        marks: null
+      };
+    }
+    const { beat, pre, fs } = mb;
+    const ms = (s) => (s / fs) * 1000;
+    const R = pre;
+    // the slice holds at least one sample, so the baseline measures something
+    const B = /** @type {number} */ (mean(beat.slice(0, Math.max(1, Math.round(0.05 * fs))))); // baseline (early window)
+    const Ramp = beat[R] - B;
+    const qrsPk = Math.abs(Ramp);
+    const thr = 0.08 * qrsPk;
+
+    // QRS onset/offset via RETURN-TO-BASELINE (not "outermost departure in a fixed
+    // window"). The old ±60 ms (8-sample) window pegged every wide-ish beat at its
+    // boundary → 16 samples = 123 ms @130 Hz (a hard ceiling). Search ±120 ms so a
+    // genuinely wide QRS (to ~180 ms) is measurable, and stop at the sustained return
+    // to baseline so the wider window doesn't bleed into the P-wave / ST-T.
+    const qWin = Math.round(0.12 * fs);
+    const SUS = 2; // consecutive baseline samples confirm a return
+    var Qon = Math.max(1, R - qWin),
+      qHit = false;
+    {
+      var run = 0;
+      for (var i = R - 1; i >= Math.max(1, R - qWin); i--) {
+        if (Math.abs(beat[i] - B) <= thr) {
+          if (++run >= SUS) {
+            Qon = Math.min(R, i + SUS);
+            qHit = true;
+            break;
+          }
+        } else run = 0;
+      }
+    }
+    var Joff = Math.min(beat.length - 2, R + qWin),
+      jHit = false;
+    {
+      var run2 = 0;
+      for (var i2 = R + 1; i2 <= Math.min(beat.length - 2, R + qWin); i2++) {
+        if (Math.abs(beat[i2] - B) <= thr) {
+          if (++run2 >= SUS) {
+            Joff = Math.max(R, i2 - SUS);
+            jHit = true;
+            break;
+          }
+        } else run2 = 0;
+      }
+    }
+    const qrsSaturated = !qHit || !jHit; // boundary reached without a clean baseline return
+    // The raw return-to-baseline search is reliable on clean synthetic beats but on
+    // real median beats the ST segment often never drops within `thr` of baseline
+    // inside the window → the offset saturates at the edge, over-stating QRS AND
+    // pushing the J-point (hence the T-search/QT) late. When that happens — or when
+    // the delineated width wildly disagrees with the validated energy-median `medW`
+    // — anchor Q/J to medW (QRS ≈40% before R, 60% after) so QRS, the J-point, and
+    // the downstream QT all stay physiological. medW is the cross-checked truth.
+    var medW = mb.medW != null && isFinite(mb.medW) ? mb.medW : null;
+    if (medW && (qrsSaturated || Math.abs(ms(Joff - Qon) - medW) > 30)) {
+      Qon = Math.max(1, R - Math.round(((medW * 0.4) / 1000) * fs));
+      Joff = Math.min(beat.length - 2, R + Math.round(((medW * 0.6) / 1000) * fs));
+    }
+    const qrsDur = ms(Joff - Qon);
+    if (qrsDur < 20 || qrsDur > 220) {
+      // degenerate (flat) or implausible → withhold all intervals
+      return {
+        valid: false,
+        baseline: +B.toFixed(0),
+        qrsDur: null,
+        qrsSaturated: qrsSaturated,
+        qtSaturated: null, // never assessed — we withhold before reaching T-end delineation
+        tPresent: null, // never assessed — the T window is never searched
+        qtReason: 'qrs-implausible',
+        prSaturated: null, // never assessed — we withhold before reaching the P window
+        qt: null,
+        qtcBazett: null,
+        qtcFrid: null,
+        pr: null,
+        st: null,
+        Ramp: +Ramp.toFixed(0),
+        Tamp: null,
+        Pamp: null,
+        pPresent: false,
+        marks: null
+      };
+    }
+
+    // T-wave — search [J+40ms, J+400ms]; peak = max |dev|
+    const ts = Math.min(beat.length - 2, Joff + Math.round(0.04 * fs)),
+      te = Math.min(beat.length - 2, Joff + Math.round(0.4 * fs));
+    let Tpk = ts,
+      Tdev = 0;
+    for (let i = ts; i <= te; i++) {
+      const d = Math.abs(beat[i] - B);
+      if (d > Tdev) {
+        Tdev = d;
+        Tpk = i;
+      }
+    }
+    const Tamp = beat[Tpk] - B;
+    /* ∅ — THE T SEARCH ALWAYS RETURNS A PEAK, SO A FLAT ST-T PUBLISHED A QT.
+       The loop above takes the largest absolute deviation from baseline inside a fixed window, so a
+       dead or saturated repolarisation stretch still yields a `Tpk` and a `Tamp` of a few µV.
+       `qtSaturated` asks three questions about the TANGENT and none about the WAVE, so a median beat
+       with no T wave published a QT and a Bazett QTc, and the tile graded it `ok` under 450 ms.
+       The P path beside this one already carries the test this one lacked: `pPresent` holds the
+       amplitude against a floor and against a share of the QRS peak. T gets the same two halves.
+       The floor is the median beat's OWN baseline noise, over the same early window the baseline
+       came from, so no outside number enters here: a deviation under 3 sd of that noise is noise.
+       The share is the 4 % the P test uses. A T wave stands taller than a P wave, so the P share is
+       a FLOOR for T and not a threshold tuned to any corpus. */
+    const _bN = Math.round(0.05 * fs);
+    let _bVar = 0;
+    for (let i = 0; i < _bN; i++) _bVar += (beat[i] - B) * (beat[i] - B);
+    const bNoise = Math.sqrt(_bVar / Math.max(1, _bN));
+    const tPresent = Math.abs(Tamp) > 3 * bNoise && Math.abs(Tamp) > 0.04 * qrsPk;
+    // T-end via tangent method: steepest slope after Tpk, extrapolate to baseline
+    let Tend = Tpk,
+      steep = 0,
+      steepAt = Tpk;
+    for (let i = Tpk; i < Math.min(beat.length - 2, Tpk + Math.round(0.2 * fs)); i++) {
+      const sl = beat[i + 1] - beat[i];
+      if (Math.sign(sl) !== Math.sign(Tamp) && Math.abs(sl) > Math.abs(steep)) {
+        steep = sl;
+        steepAt = i;
+      }
+    }
+    // T-end saturation — the QT sibling of `qrsSaturated`. The tangent extrapolation can
+    // land past the end of the median-beat window, in which case the clamp below silently
+    // returns the WINDOW EDGE and `qt` becomes a function of window length, not of
+    // repolarisation. It reads as a plausible interval (~490 ms) and lands on the wrong
+    // side of a clinical threshold, which is worse than reporting nothing. Unlike QRS
+    // there is no cross-checked truth (no `medW` for T-end) to re-anchor onto, so the
+    // honest move is to withhold — the same treatment `pr` already gets when P is absent.
+    const _tEdge = beat.length - 1;
+    let _tRaw = null;
+    if (steep !== 0) {
+      _tRaw = steepAt + (B - beat[steepAt]) / steep;
+      Tend = Math.max(Tpk, Math.min(_tEdge, _tRaw));
+    }
+    const qtSaturated =
+      steep === 0 || // no repolarisation downslope inside the search window at all
+      _tRaw >= _tEdge || // tangent extrapolates past the window → clamped to the edge
+      Tpk >= te; // T peak itself sits on the truncated search boundary
+    // One named reason for every withheld QT, so each explaining surface prints the same cause.
+    const qtReason = qtSaturated ? 't-end-saturated' : tPresent ? null : 't-wave-absent';
+    const qt = ms(Tend - Qon);
+    const rrS = mb.medRR / 1000;
+    const qtcB = rrS > 0 ? qt / Math.sqrt(rrS) : null; // Bazett
+    const qtcF = rrS > 0 ? qt / Math.cbrt(rrS) : null; // Fridericia
+
+    // P-wave — search [R-280ms, R-70ms]; peak = max |dev|
+    const ps = Math.max(1, R - Math.round(0.28 * fs)),
+      pe = Math.max(2, R - Math.round(0.07 * fs));
+    let Ppk = ps,
+      Pdev = 0;
+    for (let i = ps; i <= pe; i++) {
+      const d = Math.abs(beat[i] - B);
+      if (d > Pdev) {
+        Pdev = d;
+        Ppk = i;
+      }
+    }
+    const Pamp = beat[Ppk] - B;
+    // P onset — walk left from Ppk to baseline
+    let Pon = Ppk,
+      prHit = false; // did the walk actually FIND a baseline sample?
+    for (let i = Ppk; i > ps; i--) {
+      if (Math.abs(beat[i] - B) < 0.25 * Math.abs(Pamp)) {
+        Pon = i;
+        prHit = true;
+        break;
+      }
+      Pon = i;
+    }
+    const pr = ms(Qon - Pon);
+    const pPresent = Math.abs(Pamp) > 18 && Math.abs(Pamp) > 0.04 * qrsPk; // P detectable?
+    /* ∅ — THE ONSET WALK HAS NO "NOT FOUND" STATE, SO ITS LAST ASSIGNMENT IS THE WINDOW EDGE.
+       When no sample between `ps` and `Ppk` comes within a quarter of the P amplitude, the loop
+       ends with `Pon = ps + 1` — the left EDGE of the P search window (`ps = R − 0.28·fs`) — and
+       `pr` is then the distance from that edge to the QRS onset, ~231 ms at 130 Hz, which passes
+       every downstream plausibility band because it IS in the plausible range. `pPresent` tests
+       the P WAVE'S HEIGHT, not whether its onset was delineated, so a noisy or drifting pre-QRS
+       stretch that produces one tall deflection published an edge-pinned PR beside `pPresent:
+       true`. This is the defect the same function already fixed twice for its neighbours —
+       `qrsSaturated` withholds the QRS width when its return-to-baseline walk hits the boundary,
+       `qtSaturated` withholds QT when the tangent clamps to the edge — and both travel on the
+       block so a reader sees the refusal. PR gets the same flag and the same withholding; the
+       flag is `false` when no P was present at all, because then there is no measurement to
+       refuse and `pPresent: false` already says so. */
+    const prSaturated = pPresent && !prHit;
+
+    // ST level at J+60 ms (µV vs baseline)
+    const stI = Math.min(beat.length - 1, Joff + Math.round(0.06 * fs));
+    const st = beat[stI] - B;
+
+    return {
+      valid: true,
+      baseline: +B.toFixed(0),
+      qrsDur: +qrsDur.toFixed(0),
+      qrsSaturated: qrsSaturated,
+      qtSaturated: qtSaturated,
+      tPresent, // did the T clear the beat's own noise and the P-wave share of the QRS peak?
+      qtReason, // why QT and QTc read null, and null when they stand
+      prSaturated: prSaturated, // the P-onset walk reached the window edge — PR withheld
+      qt: qtReason != null ? null : +qt.toFixed(0),
+      qtcBazett: qtReason != null || qtcB == null ? null : +qtcB.toFixed(0),
+      qtcFrid: qtReason != null || qtcF == null ? null : +qtcF.toFixed(0),
+      pr: pPresent && !prSaturated ? +pr.toFixed(0) : null,
+      st: +st.toFixed(0),
+      Ramp: +Ramp.toFixed(0),
+      Tamp: +Tamp.toFixed(0),
+      Pamp: +Pamp.toFixed(0),
+      pPresent,
+      marks: { Pon, Ppk, Qon, R, Joff, Tpk, Tend, B }
+    };
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
+  //  AF SCREEN — RR-irregularity. Shannon entropy of ΔRR distribution + CV of RR
+  //  over rolling 30-beat windows (normal beats). SCREEN ONLY (P-wave weak @130 Hz).
+  // ════════════════════════════════════════════════════════════════════════
+  /* §∅ — `spansGap` is the kept-frame mask `buildNN` already builds: 1 where interval k straddles a
+     >GAP_S dropout, and rr-aligned, so `spansGap[j]` describes `rr[j]`. A 32-beat window that holds
+     one of those intervals is not one continuous stretch of signal, and the owner ruling of
+     2026-09-17 refuses such a window rather than annotating it: the ΔRR entropy and the CV of that
+     window read a multi-second absence as a heartbeat, which is the irregularity the screen hunts
+     for. `detectCVHR` and `epochEngine` already take the same mask. It is OPTIONAL and LAST, so an
+     existing caller keeps working (§🧪); without it this function scores every window, as before. */
+  function afScreen(rr, sqi, types, spansGap) {
+    // use windows of 30 beats; flag windows that are irregularly irregular but NOT just ectopy
+    const W = 32,
+      n = rr.length;
+    /* §∅ — the metrics are null here too, for the same reason: this path has scored nothing, and a
+       0 % that a consumer prints is a claim about windows that do not exist. */
+    if (n < W + 2) return { suspiciousPct: null, irregIndex: null, verdict: 'insufficient', shannon: null, windowsSpanningGap: spansGap ? 0 : null };
+    let flagged = 0,
+      total = 0,
+      shAcc = 0,
+      cvAcc = 0,
+      spanning = 0;
+    for (let s = 0; s + W <= n; s += W) {
+      /* The refusal comes before the beats are read: one gap-straddling interval disqualifies the
+         whole window, and the count below is what lets a reader tell a sparse record from a
+         broken one. */
+      let _spans = false;
+      if (spansGap)
+        for (let j = s; j < s + W; j++)
+          if (spansGap[j]) {
+            _spans = true;
+            break;
+          }
+      if (_spans) {
+        spanning++;
+        continue;
+      }
+      const seg = [],
+        ect = [];
+      for (let j = s; j < s + W; j++) {
+        if (sqi[j] >= 0.4 && rr[j] >= 300 && rr[j] <= 2000) {
+          seg.push(rr[j]);
+          ect.push(types[j]);
+        }
+      }
+      if (seg.length < 20) continue;
+      total++;
+      // `seg.length >= 20` at the guard above, so both helpers measure something
+      const m = /** @type {number} */ (mean(seg)),
+        sd = /** @type {number} */ (std(seg)),
+        cv = sd / m;
+      // Shannon entropy of ΔRR binned at 25 ms (normalized 0..1; AF → high)
+      const bins = {};
+      for (let i = 1; i < seg.length; i++) {
+        const b = Math.round((seg[i] - seg[i - 1]) / 25);
+        bins[b] = (bins[b] || 0) + 1;
+      }
+      const tot = seg.length - 1;
+      let H = 0;
+      Object.values(bins).forEach((c) => {
+        const p = c / tot;
+        H -= p * Math.log(p);
+      });
+      const Hn = H / Math.log(tot);
+      // ectopy fraction — high ectopy can mimic irregularity; discount it
+      const ectFrac = ect.filter((t) => t !== 'N').length / ect.length;
+      shAcc += Hn;
+      cvAcc += cv;
+      // AF-suspicious: high CV AND high entropy AND not explained by sparse ectopy
+      if (cv > 0.13 && Hn > 0.72 && ectFrac < 0.25) flagged++;
+    }
+    /* §∅ — A SCREEN THAT NEVER RAN IS NOT A NEGATIVE SCREEN. `total` counts the windows that had
+       enough usable beats to score; when it is 0 — every window too sparse or too noisy — the three
+       metrics fell to 0, `suspiciousPct >= 8` was false, and the function published **'no-af'**: a
+       clinical all-clear derived from zero evidence, rendered as "Clear" with an `ok` severity.
+       The vocabulary for this already exists in this very function: the `n < W + 2` guard at the top
+       returns `'insufficient'`, and BOTH consumers already map it — `'—'` for the value and
+       `neutral` for the colour. Two ways of having nothing to screen, one of them answered
+       correctly. This is the same shape as `computeSpO2Percentiles` vs `computeODI1` (#2961): a
+       precondition handled twice, differently.
+       The metrics go null with it. `0 % irregular` is a measurement claim about windows that were
+       never scored, and `suspiciousPct` is rendered directly into the UI. */
+    if (!total) return { suspiciousPct: null, irregIndex: null, shannon: null, verdict: 'insufficient', windowsSpanningGap: spansGap ? spanning : null };
+    const suspiciousPct = +((flagged / total) * 100).toFixed(1);
+    const shannon = +(shAcc / total).toFixed(3);
+    const irregIndex = +(cvAcc / total).toFixed(3);
+    let verdict;
+    if (suspiciousPct >= 30) verdict = 'possible-af';
+    else if (suspiciousPct >= 8) verdict = 'occasional-irregular';
+    else verdict = 'no-af';
+    return { suspiciousPct, irregIndex, shannon, verdict, windowsSpanningGap: spansGap ? spanning : null };
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
+  //  ORCHESTRATOR
+  // ════════════════════════════════════════════════════════════════════════
+  function analyze(int16, bp, fs, refIdx, rr, sqi, spansGap, opts) {
+    const rrArr = Array.isArray(rr) ? rr : Array.from(rr);
+    /* ∅ F2, and A1 (Tern batch 255) — the blanking runs reach every morphology road that reads
+       samples: `classifyBeats`, `medianBeat`, `medianBeatFrom` through `qtcTrend`, and
+       `tWaveAlternans`. Two of those five took no spans while this comment claimed all five, so the
+       beat burdens and the alternans flag could rest on samples the box never wrote. `opts` is last
+       and optional, so a caller that holds no sidecar keeps today's bytes. */
+    const _blank = _blankSpans(opts && opts.blankSpans);
+    const _qtcRefused = [];
+    const cls = classifyBeats(int16, bp, fs, refIdx, rrArr, sqi, _blank);
+    const mb = medianBeat(int16, fs, refIdx, rrArr, sqi, cls.types, _blank);
+    mb.medW = cls.medW; // validated energy-median QRS width → delineate anchor
+    const del = delineate(mb);
+    const af = afScreen(rrArr, sqi, cls.types, spansGap);
+    let qtcTr = null,
+      twa = null;
+    try {
+      qtcTr = qtcTrend(int16, fs, refIdx, rrArr, sqi, cls.types, 15, cls.medW, { blankSpans: _blank, refused: _qtcRefused });
+    } catch {
+      qtcTr = null;
+    }
+    try {
+      twa = tWaveAlternans(int16, fs, refIdx, rrArr, sqi, cls.types, _blank);
+    } catch {
+      twa = null;
+    }
+    return { ...cls, medianBeat: mb, delin: del, af, qtcTrend: qtcTr, qtcTrendRefused: _qtcRefused, blankSpansSeen: _blank.length, twa };
+  }
+
+  global.ECGMorph = { analyze, classifyBeats, medianBeat, medianBeatFrom, delineate, afScreen, qtcTrend, tWaveAlternans };
+})(window);
