@@ -1,0 +1,122 @@
+<!--
+Copyright 2026 Michal Planicka
+SPDX-License-Identifier: Apache-2.0
+-->
+
+<div align="center">
+
+# Busit — atrial fibrillation from the beats of one ECG lead
+
+**A rule that flags fibrillation in windows of 32 beat intervals. Three open ECG sets selected its settings.
+One blind read tested it on a fourth set.**
+
+*"Bušit" is Czech for "to pound", as a heart does.* Busit is a study, and the name of its rule.
+
+A byproduct project of **[Tepna](https://github.com/Plantucha/Tepna)**
+
+</div>
+
+**Not a medical device. A clear screen does not exclude atrial fibrillation.**
+
+## What the rule does
+
+The ECG code of Tepna finds the beats, grades the signal and gives each beat a type. Busit changes only the
+decision that follows.
+
+1. It reads windows of 32 intervals. A window needs 20 or more usable intervals.
+2. It takes out each interval that touches an early beat (type `S` or `V`). A beat of unknown type stays.
+3. It measures two things on the intervals that stay: their spread, and the disorder of their changes.
+4. It takes the mean of both over five neighbour windows. A gap in the signal stops the mean.
+5. It flags the window when the spread is above 0.08 and the disorder is above 0.74. If half of the known beats
+   or more are ventricular, there is no flag.
+6. A record reads `possible-af` at 30 % flagged windows or more, and `occasional-irregular` at 8 % or more.
+
+The shipped rule of Tepna counted an unknown beat as an early beat. Thus it stood down in fibrillation. That
+defect started this study. The exact formulas are in the [model card](model-cards/busit.md).
+
+## Run it on one file
+
+Node.js 22 or newer, with no package to install:
+
+    node run.mjs record.hea            # a WFDB record, format 212 or 16
+    node run.mjs signal.txt --fs 250   # one sample a line, in microvolts
+
+`--signal N` selects a different signal of a WFDB record, and `--json` prints one line of JSON. The tool needs no
+annotation file. A line of a text file that is not a number stops the tool. It never becomes a zero.
+
+## Two designs, one blind read
+
+| design | what it changed | leave-one-record-out sensitivity on `afdb` | blind read |
+|---|---|---|---|
+| first ([plan](pre-statements/2026-12-18-busit.md), [note](pre-statements/2026-12-18-busit.note-1.md)) | an unknown beat is absent from the count of early beats | 60.6 % | **none: it ended at its fit** |
+| second ([plan](pre-statements/2026-12-18-busit-2.md), [note](pre-statements/2026-12-18-busit-2.note-1.md)) | the same, with early beats out and a mean over neighbour windows | 88.3 % | one, with the result below |
+
+The first design reached a fit sensitivity of 64.7 %, and the gate of the blind read was 85 %. Its blind set stayed
+closed. The second design came from a look at the same fit sets. Thus its fit figures are optimistic.
+
+## The gates of the blind read
+
+The set is the Long Term AF Database of PhysioNet (LTAFDB): 84 long records. A session that did not build the rule
+ran the frozen tool one time. The tool refused no record.
+
+| gate | needs | result | met |
+|---|---|---|---|
+| B1, window sensitivity | 85 %, lower limit 80 % | 89.1 %, lower limit 84.5 % | yes |
+| B2, window specificity | 90 %, lower limit 85 % | 97.8 %, lower limit 96.4 % | yes |
+| B3, records with 30 % fibrillation or more that read `possible-af` | 80 % | 95.7 % (44 of 46) | yes |
+| B4, gain in sensitivity over the shipped rule | lower limit above 0 | 36.2 points, lower limit 31.9 points | yes |
+
+The lower limits come from a 95 % bootstrap over records. All four gates are met: **PASS**. The full text is the
+[result](pre-statements/2026-12-18-busit-2.result.md).
+
+## One gate that the rule misses
+
+Tepna has an earlier study of its screen on the three fit sets, with five gates of its own. The new rule meets four
+of them and **misses one**. Thus the status of that study is FAIL.
+
+| gate | needs | new rule | met |
+|---|---|---|---|
+| G1, window sensitivity on `afdb` | 85 %, lower limit 80 % | 88.31 %, lower limit **79.83 %** | **no** |
+| G2a, window specificity on `nsrdb` | 97 %, lower limit 95 % | 98.3 %, lower limit 96.4 % | yes |
+| G2b, specificity on the non-AF windows of `afdb` | 90 %, lower limit 85 % | 98.6 %, lower limit 97.5 % | yes |
+| G3a, records with no fibrillation that read `possible-af` | 5 % or less | 3.4 % (2 of 58) | yes |
+| G3b, records with 30 % fibrillation or more that read `possible-af` | 80 % | 94.1 % (16 of 17) | yes |
+
+The lower limit of G1 is 0.17 points under its gate. These sets also selected the rule, so a met gate here is no
+evidence for it.
+
+## What the result does not say
+
+- **The blind read does not measure the false alarms of healthy people.** LTAFDB has one record with no fibrillation.
+- **The record verdict does not name most records with little fibrillation.** Of 37 records with a share under 30 %, 33 do
+  not read `possible-af`. Of those 33, 20 read `no-af`.
+- **No set comes from a chest strap.**
+- **One author made all of it,** with sessions of one AI assistant. No second group has repeated it.
+
+The [model card](model-cards/busit.md) has the full list.
+
+## What is in this repository
+
+| path | what |
+|---|---|
+| `run.mjs` | the rule on one file. It came after the read, and no stamp covers it |
+| `busit2.mjs`, `rule-2.json` | the frozen tool and settings of the second design |
+| `busit.mjs`, `rule.json` | the tool and settings of the first design |
+| `vendor/` | unchanged files of Tepna: the ECG code and the study tool |
+| `pre-statements/` | the plans, the notes and the result. Each has two signed time stamps and a Bitcoin proof |
+| `blind-read/` | the output of the one read: pooled figures, and window counts for each public record |
+| `explore/` | the look at the fit sets between the two designs |
+
+No ECG signal and no annotation file is here. [`ATTRIBUTION.md`](ATTRIBUTION.md) names the sources.
+
+## Check it
+
+    node busit2.mjs --selftest
+    node run.mjs --selftest
+
+Both run on made-up input. [`REPLICATION.md`](REPLICATION.md) has the commands for the stamps, the fit and the read.
+
+## Cite and licence
+
+[`CITATION.cff`](CITATION.cff) has the citation. Code and texts are under [Apache-2.0](LICENSE). The ECG sets
+stay under their own licence, which is in [`ATTRIBUTION.md`](ATTRIBUTION.md).
