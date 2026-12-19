@@ -13,20 +13,26 @@ SPDX-License-Identifier: Apache-2.0
    (95 % interval 4.74 % to 7.63 %). The plan permitted 2 % at its upper limit, and the result was 7.37 %: **FAIL**. The
    recordings were short and at rest. The share does not transfer to a night. An alarm can be true, so the share is an
    upper figure. [The table](#false-alarms-in-people-without-known-fibrillation) has the groups.
-2. **The rule misses one gate on the fit sets.** In the earlier study of Tepna, gate G1 needs a sensitivity of 85 % on
+2. **The rule can miss fast fibrillation.** On made-up ECG with random intervals and a spread of 0.12, it read `possible-af`
+   for 20 of 20 records at 75 beats per minute. At 120 beats per minute it was 3 of 20, and at 150 it was 0 of 20. A larger
+   spread helps, but at 150 beats per minute and a spread of 0.20 it was 15 of 20.
+3. **A large breathing swing can give a false alarm.** On made-up ECG of a regular heart, a swing of 240 ms gave an alarm for 20
+   of 20 records at 65 and at 90 beats per minute. A swing of 180 ms or less gave none.
+   [The tables](../README.md#two-weak-points-from-made-up-heartbeats) have the other rates.
+4. **The rule misses one gate on the fit sets.** In the earlier study of Tepna, gate G1 needs a sensitivity of 85 % on
    `afdb`, with a lower limit of 80 %. The rule gives 88.31 %, with a lower limit of 79.83 %. It meets the other four
    gates. [This command](../REPLICATION.md#5-the-gate-that-the-rule-misses) prints the figures.
-3. **The record verdict finds much fibrillation, not little.** Of 37 blind records with a share under 30 %, 4 read
+5. **The record verdict finds much fibrillation, not little.** Of 37 blind records with a share under 30 %, 4 read
    `possible-af`, 13 read `occasional-irregular` and 20 read `no-af`.
-4. **It does not find the edges of an episode.** The mean over five windows blurs them. Windows at a rhythm change are
+6. **It does not find the edges of an episode.** The mean over five windows blurs them. Windows at a rhythm change are
    in no rate, and that helps each rule.
-5. **Frequent early beats cost specificity.** On `mitdb`, which has many of them, the specificity is 92.4 %.
-6. **Flutter is in no rate.** The rule looks for uneven intervals, and flutter can have even ones.
-7. **No set comes from a chest strap.** The sampling rates of the sets are 128 Hz, 250 Hz and 360 Hz.
-8. **Two designs used the same fit sets.** The first design ended at its fit. A look at the same sets then gave the second
+7. **Frequent early beats cost specificity.** On `mitdb`, which has many of them, the specificity is 92.4 %.
+8. **Flutter is in no rate.** The rule looks for uneven intervals, and flutter can have even ones.
+9. **No set comes from a chest strap.** The sampling rates of the sets are 128 Hz, 250 Hz and 360 Hz.
+10. **Two designs used the same fit sets.** The first design ended at its fit. A look at the same sets then gave the second
    design. Its fit figures are optimistic.
-9. **It is not known if a patient is in both `afdb` and the blind set.**
-10. **The read was blind between sessions of one author.** One session built the rule. A different session held the set and
+11. **It is not known if a patient is in both `afdb` and the blind set.**
+12. **The read was blind between sessions of one author.** One session built the rule. A different session held the set and
     scored it. No outside group has repeated it.
 
 ## Table

@@ -14,6 +14,8 @@ One blind read tested it on a fourth set.**
 
 **It also gives a false alarm for about 6 of 100 people without known fibrillation. The study of that is a FAIL.**
 
+**It can miss fast fibrillation. Tests with made-up heartbeats show this.**
+
 *"Bušit" is Czech for "to pound", as a heart does.* Busit is a study, and the name of its rule.
 
 A byproduct project of **[Tepna](https://github.com/Plantucha/Tepna)**
@@ -103,6 +105,38 @@ The data are Autonomic Aging 1.0.0. The [plan](pre-statements/2026-12-19-busit-f
 [note](pre-statements/2026-12-19-busit-false-alarm-study.note-1.md) and the
 [result](pre-statements/2026-12-19-busit-false-alarm-study.result.md) have time stamps. The rule did not change after this study.
 
+## Two weak points, from made-up heartbeats
+
+These tables came after the two blind reads. They use made-up ECG with a clean signal, and no person is in them.
+
+**Fast fibrillation.** Each record has random intervals and no P wave. The table gives the records of 20 that read
+`possible-af`. The spread is the standard deviation of the intervals as a share of their mean.
+
+| beats per minute | spread 0.12 | spread 0.16 | spread 0.20 |
+|---|---|---|---|
+| 75 | 20 | 20 | 20 |
+| 100 | 17 | 20 | 20 |
+| 120 | 3 | 20 | 20 |
+| 130 | 0 | 20 | 19 |
+| 140 | 0 | 18 | 20 |
+| 150 | 0 | 7 | 15 |
+
+The rule counts changes in steps of 25 ms. At a fast rate the intervals are short, so their changes fill fewer steps. The
+disorder then stays under its limit.
+
+**Deep breathing.** Each record is a regular heart with P waves and 17 breaths per minute. The swing is the longest interval
+less the shortest. A swing of 180 ms or less gave no alarm. These are the records of 20 that read `possible-af`:
+
+| beats per minute | swing 180 ms | swing 240 ms | swing 300 ms |
+|---|---|---|---|
+| 55 | 0 | 0 | 19 |
+| 65 | 0 | 20 | 20 |
+| 75 | 0 | 5 | 20 |
+| 90 | 0 | 20 | 19 |
+
+A large swing is normal in some healthy people. It can be one cause of the false alarms, but no study has shown that.
+`node tests/made-up-limits.mjs` prints both tables in full, in about four minutes.
+
 ## What the result does not say
 
 - **The record verdict does not name most records with little fibrillation.** Of 37 records with a share under 30 %, 33 do
@@ -124,7 +158,7 @@ The [model card](model-cards/busit.md) has the full list.
 | `false-alarm/` | the two tools of the false-alarm study |
 | `blind-read/` | the output of the one read: pooled figures, and window counts for each public record |
 | `FROZEN.sha256` | the SHA-256 of each file that must not change |
-| `tests/` | a second calculation of the features, from the text of the model card |
+| `tests/` | a second calculation of the features, from the text of the model card, and the tables of the two weak points |
 | `fit-logs/` | the logs and the times of the two fits |
 | `explore/` | the look at the fit sets between the two designs |
 
