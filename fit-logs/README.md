@@ -27,3 +27,16 @@ The first design has 21 minutes between its plan and its note. Its capture is 1,
 
 A file time is not proof, because a person can change it. A better check is to repeat the fit and to compare the times on your computer.
 [`REPLICATION.md`](../REPLICATION.md#4-the-fit) has the commands.
+
+## The repeat of the second fit
+
+A session that did not build the rule repeated the capture and the fit on 2026-12-19, from a new clone. It used the same computer and
+the same downloaded sets, so this is not an outside repeat.
+
+| step | time (UTC) | result |
+|---|---|---|
+| the capture starts | 12:07:52 | |
+| the capture ends: 1,053 s | 12:25:25 | the windows file has the SHA-256 `1bb8a75c…`, the value in note 1 |
+| the fit ends: 8 min 59 s | 12:34:24 | `rule-2.json` has the SHA-256 `765d46ec…`, the value in note 1 |
+
+The two steps took 26 min 32 s together.
