@@ -219,6 +219,18 @@ export function select(rows) {
 
 const f1 = (v) => (v == null ? '—' : v.toFixed(1));
 const show = (r) => `${f1(r.pct)} % (${r.k} of ${r.n}; ${r.recordsWithTrials} records; ${f1(r.lo)} to ${f1(r.hi)})`;
+/** The rates over the windows with a null share alone: those can flag with no ectopy check. */
+export function nullShareRates(rows, rule) {
+  const only = rows.map((r) => ({ ...r, wins: r.wins.filter((w) => w.f && share(w.f, rule.ect) === null) }));
+  const R = measure(only, (f) => decide(f, rule));
+  return { se: rate(R, 'se'), sp: rate(R, 'sp') };
+}
+function reportNull(rows, rule) {
+  for (const s of [...new Set(rows.map((r) => r.set))]) {
+    const x = nullShareRates(rows.filter((r) => r.set === s), rule);
+    console.log(`  ${s}, null share only: sensitivity ${show(x.se)} · specificity ${show(x.sp)}`);
+  }
+}
 function report(rows, flag) {
   const R = measure(rows, flag),
     out = {};
@@ -296,6 +308,10 @@ function selftest() {
   ok('V alone leaves S in the known beats', share({ N: 8, S: 8, V: 0, U: 0 }, 'V') === 0 && share({ N: 8, S: 8, V: 0, U: 0 }, 'SV') === 0.5);
   ok('896 candidates', candidates().length === 896);
   ok('with no U beat the new rule is the shipped rule', w.wins.filter((x) => x.f).every((x) => { const f = { ...x.f, N: x.f.N + x.f.U, U: 0 }; return decide(f, SHIPPED) === shippedFlag(f); }));
+  const nr = [0, 1].map((i) => ({ set: 'x', id: 'n' + i, recordClass: 'L', consistent: true, wins: [
+    { cls: 'AF', f: { ...irr, N: 0, S: 0, V: 0, U: 32 } }, { cls: 'nonAF', f: { ...irr, N: 0, S: 0, V: 0, U: 32 } }, { cls: 'AF', f: { ...irr, N: 32, S: 0, V: 0, U: 0 } }] }));
+  const nq = nullShareRates(nr, DEFECT_ONLY);
+  ok('the null-share rates read those windows only', nq.se.n === 2 && nq.se.pct === 100 && nq.sp.n === 2 && nq.sp.pct === 0);
   // the judge, on made-up records
   const good = { ...irr, N: 12, S: 0, V: 0, U: 20 },
     calm = { cv: 0.03, hn: 0.3, n: 32, N: 32, S: 0, V: 0, U: 0 };
@@ -333,11 +349,11 @@ function main(argv) {
     const d = JSON.parse(readFileSync(o.in, 'utf8'));
     if (d.rows.some((r) => !r.consistent)) throw new Error('a record failed the window check');
     console.log('shipped rule'); report(d.rows, shippedFlag);
-    console.log('defect-only rule'); report(d.rows, (f) => decide(f, DEFECT_ONLY));
+    console.log('defect-only rule'); report(d.rows, (f) => decide(f, DEFECT_ONLY)); reportNull(d.rows, DEFECT_ONLY);
     const { best, eligible } = select(d.rows);
     console.log(`eligible candidates: ${eligible} of ${candidates().length}`);
     if (!best) { console.log('NO ELIGIBLE RULE: the unit stops, no blind read'); return 1; }
-    console.log('selected rule ' + JSON.stringify(best.rule)); report(d.rows, (f) => decide(f, best.rule));
+    console.log('selected rule ' + JSON.stringify(best.rule)); report(d.rows, (f) => decide(f, best.rule)); reportNull(d.rows, best.rule);
     const held = [], picks = {};
     for (const r of d.rows.filter((x) => x.set === 'afdb')) {
       const b = select(d.rows.filter((x) => x !== r)).best;
@@ -361,6 +377,8 @@ function main(argv) {
     console.log('rule ' + ruleText.trim() + ' sha256 ' + createHash('sha256').update(ruleText).digest('hex'));
     const arms = {};
     for (const [name, flag] of [['new rule', (f) => decide(f, rule)], ['shipped rule', shippedFlag], ['defect-only rule', (f) => decide(f, DEFECT_ONLY)]]) { console.log(name); arms[name] = report(r.rows, flag); }
+    console.log('new rule'); reportNull(r.rows, rule);
+    const nullShare = nullShareRates(r.rows, rule);
     const tally = {};
     for (const x of r.rows) for (const w of x.wins) {
       const t = (tally[w.cls] ||= { windows: 0, scored: 0, flagged: 0, nullShare: 0, N: 0, S: 0, V: 0, U: 0 });
@@ -375,7 +393,7 @@ function main(argv) {
     const j = judge(r.rows, r.refused, r.found.ltafdb, rule);
     for (const g of j.gates) console.log(`${g.id}: ${f1(g.value)}, lower limit ${f1(g.lower)}: ${g.met === null ? 'no data' : g.met ? 'met' : 'missed'}`);
     console.log('STATUS ' + j.status + (j.why.length ? ': ' + j.why.join('; ') : ''));
-    if (o.json) writeFileSync(o.json, JSON.stringify({ ...j, rule, refused: r.refused, arms, tally }));
+    if (o.json) writeFileSync(o.json, JSON.stringify({ ...j, rule, refused: r.refused, arms, nullShare, tally }));
     return j.status === 'PASS' ? 0 : j.status === 'FAIL' ? 1 : 2;
   }
   throw new Error('commands: --selftest, capture, fit, score');
