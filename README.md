@@ -16,6 +16,8 @@ One blind read tested it on a fourth set.**
 
 **It can miss fast fibrillation. Tests with made-up heartbeats show this.**
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25418381.svg)](https://doi.org/10.5281/zenodo.25418381)
+
 *"Bušit" is Czech for "to pound", as a heart does.* Busit is a study, and the name of its rule.
 
 A byproduct project of **[Tepna](https://github.com/Plantucha/Tepna)**
@@ -104,6 +106,12 @@ fibrillation is rare, most alarms of this rule are false.
 The data are Autonomic Aging 1.0.0. The [plan](pre-statements/2026-12-19-busit-false-alarm-study.md), its
 [note](pre-statements/2026-12-19-busit-false-alarm-study.note-1.md) and the
 [result](pre-statements/2026-12-19-busit-false-alarm-study.result.md) have time stamps. The rule did not change after this study.
+
+**A later and smaller count gave fewer alarms.** The same rule read `possible-af` for 3 of 265 young people, 1.13 %. The
+exact 95 % interval is 0.23 % to 3.27 %. This is a development count and not a test, and it does not change the FAIL.
+
+These people sat still for five minutes or less. The shorter recordings, the posture and the people all differ from the
+first study, so the cause of the lower share is not known. The data are studies 2 and 3 of POPANE.
 
 ## Two weak points, from made-up heartbeats
 

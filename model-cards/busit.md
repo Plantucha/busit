@@ -102,6 +102,7 @@ One read of 2026-12-19, with a stamped plan. The gate was an upper limit of 2 % 
 
 - The count of 68 holds one recording that has no signal file. The plan counts it as an alarm.
 - The two age rows leave out that recording and 25 people with no stated age. Two of those 25 read `possible-af`.
+- A later development count on POPANE, studies 2 and 3, gave 3 of 265 young people, 1.13 % (0.23 to 3.27). It is not a test.
 - The cause of the alarms is not known. The read measured no breath and no P wave.
 
 The [result](../pre-statements/2026-12-19-busit-false-alarm-study.result.md) has all groups, with the 18 long records of BUT QDB.

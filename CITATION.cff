@@ -15,6 +15,7 @@ authors:
     orcid: "https://orcid.org/0009-0008-3501-3596"
 version: 0.1.2
 date-released: "2026-12-19"
+doi: 10.5281/zenodo.25418381
 repository-code: "https://github.com/Plantucha/busit"
 license: Apache-2.0
 keywords:
@@ -209,3 +210,22 @@ references:
     start: "H319"
     end: "H325"
     doi: 10.1152/ajpheart.00561.2010
+  - type: article
+    title: "Psychophysiology of positive and negative emotions, dataset of 1157 cases and 8 biosignals"
+    authors:
+      - family-names: Behnke
+        given-names: "M."
+      - family-names: Buchwald
+        given-names: "M."
+      - family-names: Bykowski
+        given-names: "A."
+      - family-names: Kupiński
+        given-names: "S."
+      - family-names: Kaczmarek
+        given-names: "L. D."
+    journal: "Scientific Data"
+    year: 2022
+    volume: "9"
+    start: "10"
+    doi: 10.1038/s41597-021-01117-0
+    notes: "POPANE, the set at doi:10.17605/OSF.IO/94BPX. A development count of false alarms, studies 2 and 3."

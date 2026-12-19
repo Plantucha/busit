@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 # Attribution
 
-The licences and the citation texts come from the page of each set on PhysioNet, read on 2026-12-19. No signal and no
+The licences and the citation texts come from the page of each set on PhysioNet, read on 2026-12-19. POPANE comes from OSF. No signal and no
 annotation file of a set is in this repository. The figures and the window counts here come from the sets.
 
 | set | licence | record | part in the study |
@@ -17,6 +17,7 @@ annotation file of a set is in this repository. The figures and the window count
 | Autonomic Aging 1.0.0 | ODbL 1.0 | doi:10.13026/2hsy-t491 | false alarms, primary set |
 | Fantasia Database 1.0.0 | ODC-By 1.0 | doi:10.13026/C2RG61 | false alarms, second set |
 | BUT QDB 1.0.0 | CC BY 4.0 | doi:10.13026/kah4-0w24 | false alarms, long records |
+| POPANE, studies 2 and 3 | CC BY 4.0 | doi:10.17605/OSF.IO/94BPX | false alarms, development count |
 
 ODC-By 1.0 is the Open Data Commons Attribution License v1.0. Its section 4.3 asks for the notice below.
 
@@ -57,6 +58,8 @@ ODC-By 1.0 is the Open Data Commons Attribution License v1.0. Its section 4.3 as
   Technology ECG Quality Database (BUT QDB) (version 1.0.0). PhysioNet. RRID:SCR_007345. <https://doi.org/10.13026/kah4-0w24>
 - **BUT QDB:** Smital L, Nemcova A, Saclova L, Smisek R, Opravilova K, Filipenska M, Vitek M. Real-world 24h+ ECG dataset with
   quality annotations and motion context. Scientific Data. 2026. <https://doi.org/10.1038/s41597-026-07905-w>
+- **POPANE:** Behnke M, Buchwald M, Bykowski A, Kupiński S, Kaczmarek LD. Psychophysiology of positive and negative
+  emotions, dataset of 1157 cases and 8 biosignals. Sci Data 9:10 (2022). doi:10.1038/s41597-021-01117-0
 - **PhysioNet, for all seven:** Pollard, T., Moody, B. E., Lehman, L., Gow, B., Fernandes, C., Xie, C., Johnson, A., Mark, R. G.,
   & Heldt, T. (2026). PhysioNet as a global platform for biomedical research. Nature Health.
   <https://doi.org/10.1038/s44360-026-00096-z>
