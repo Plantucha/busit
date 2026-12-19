@@ -3,6 +3,8 @@
 c6fd5c5497a8b3a1955fc25705d8c055af2684023f57957baaffa8325d64865f  busit.mjs
 cf3be69318b6323c8f3ae6b403e275437e5eba576c0b6d162ef0e9301d59d6b2  busit2.mjs
 a371718fb4e26f07849acffb65fb5248cbfc2566d1fcd95735a549d78f9f0fef  explore/fit-diagnosis.mjs
+855cb8454abae3cda6bf147de010ce840085a00d42c801a817594dd46b4d0b60  false-alarm/convert.mjs
+01ef0fb5d810b640a57a007097c42263a179d9cf08d4dd725b30847c41e88b7c  false-alarm/fa-study.mjs
 af5b3ca3a8723ac42b639044977c43124a2c28b8d37aa0e3dd95ed80919db4d9  fit-logs/design-1-capture.log
 f84c08196497c772c8562703950198ba119b3b4a07e231f65dd04f896f273b3e  fit-logs/design-1-fit.log
 28ee6fc0042bed75daef5f5d671117301d1b550a8c39cb3f4524b6dedecb7a68  fit-logs/design-2-capture.log
@@ -22,6 +24,15 @@ ba8e1da53e4fc8f5795da492f3d3c012b7265be3ceee4175c9064cbe2f7be729  pre-statements
 e4c7c46535d724217ead0394d71adabc1f1c14c3f75405b3875562d1c806a938  pre-statements/2026-12-18-busit.note-1.md
 1d8780bfdf0d947d9e50fd0e7ae0dfc218fdbf33c35cd061f5d486b46f387d44  pre-statements/2026-12-18-busit.note-1.md.digicert.tsr
 eb1b40948a8ec50de20afb425f4f5854cbe80b9804e7ffc4f61544665eb6672c  pre-statements/2026-12-18-busit.note-1.md.sectigo.tsr
+854e4b7a1c04082e583a868064c7db96bb395274e012e1190d71572e0a310ee0  pre-statements/2026-12-19-busit-false-alarm-study.md
+93c5a9d5a224c9e094b6e32cc8014e97e830ce18be0db7169ddacdd18000100d  pre-statements/2026-12-19-busit-false-alarm-study.md.digicert.tsr
+aa499b851f85b7b9560763ab57f05cc1b9936e276499ed821cfbd83154bd3c8f  pre-statements/2026-12-19-busit-false-alarm-study.md.sectigo.tsr
+173e00dba1702beeb744d3f0dc6366a06384e4ff06c31b0d12c469f6a81511f8  pre-statements/2026-12-19-busit-false-alarm-study.note-1.md
+d5d5e1b7a6d8afbfe9c9178bd8361da3721bbbf1b9c7cdcaabfa1d56792898af  pre-statements/2026-12-19-busit-false-alarm-study.note-1.md.digicert.tsr
+33e2aeb33c4d1d9b2db0e564a34b3c3a3e4a3ac93e83c9558b1fc7f4c493f9d9  pre-statements/2026-12-19-busit-false-alarm-study.note-1.md.sectigo.tsr
+4322f5c37a4744d7e6177474d41156468fea83bab60b125caeccd6c22ae80298  pre-statements/2026-12-19-busit-false-alarm-study.result.md
+43e07be3b972bca38c99d0e2a24ba13e11a248a6c7dae1543de6dcf10f86288f  pre-statements/2026-12-19-busit-false-alarm-study.result.md.digicert.tsr
+ec57a072f940e8554bc2bae262c07e74ade74a6043ab3d206532e0c651d40747  pre-statements/2026-12-19-busit-false-alarm-study.result.md.sectigo.tsr
 765d46ecbddcd14b86e4b23899492c33321337b3eb2683294bf422e07d5a9013  rule-2.json
 2ae16e8d6e597848247354da1f245c98b21e73d65360a0adc74658767c3356a7  rule.json
 507b7679020ac399db7cc6096e00187362a55d8f2b6a91a25b0ec247aaf46d19  vendor/NOTICE

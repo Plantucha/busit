@@ -116,17 +116,38 @@ The output is in `blind-read/`, and its [README](blind-read/README.md) explains 
 A second group can run the command to check the arithmetic. That is not new evidence. **LTAFDB is spent for this rule**, and for each
 rule that a person selects after a look at these figures.
 
-## 7. What is worth more: a set that this study did not read
+## 7. The false-alarm study
+
+The two tools expect the folder of the study. These commands make it, and then run the self-test:
+
+    ln -s .. false-alarm/busit
+    P=pre-statements/2026-12-19-busit-false-alarm-study
+    for x in "" .digicert.tsr .sectigo.tsr; do
+      cp "$P.md$x" "false-alarm/PLAN.md$x"
+      cp "$P.note-1.md$x" "false-alarm/PLAN.note-1.md$x"
+    done
+    node false-alarm/fa-study.mjs --selftest
+
+The read has this command. It took 43 minutes:
+
+    node false-alarm/fa-study.mjs --run --aging D/autonomic-aging --fantasia D/fantasia --butqdb D/butqdb > result.json
+
+It prints FAIL: 68 of 1121 people, which is 6.07 %. The exit code is 1. The limit of the plan was 2 %. The SHA-256 in the result covers
+the output of the author, with the folder names of one computer, so your file has a different one. Compare the figures.
+
+**These three sets are spent for this rule**, and for each rule that a person selects after a look at these figures.
+
+## 8. What is worth more: a set that this study did not read
 
 Do not change the rule. Score it one time on a set with rhythm labels, and write your gates before you start. Three questions are open:
 
-- long records of people with no fibrillation, because the blind read cannot measure their false alarms;
+- long records of healthy people, because the false-alarm study has few of them;
 - records from a chest strap or a patch;
 - records with flutter or with frequent early beats.
 
 Report each gate that the rule misses, and each record that the tool refuses.
 
-## 8. Known points of the frozen tool
+## 9. Known points of the frozen tool
 
 An outside reader found these points. `busit2.mjs` cannot change, and none of them changes a figure of this study:
 

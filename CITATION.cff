@@ -5,14 +5,15 @@ message: "If you use this rule or its figures, cite this repository and the ECG 
 title: "Busit: a screen for atrial fibrillation from the beat intervals of one ECG lead"
 abstract: >-
   A rule that flags atrial fibrillation in windows of 32 beat intervals. Three open ECG sets
-  selected its settings, and one blind read tested it on a fourth set. Code and texts are under
-  Apache-2.0. Not a medical device.
+  selected its settings, and one blind read tested it on a fourth set. A second read measured its
+  false alarms in people without known fibrillation, and that study is a FAIL. Code and texts are
+  under Apache-2.0. Not a medical device.
 type: software
 authors:
   - family-names: Planicka
     given-names: Michal
     orcid: "https://orcid.org/0009-0008-3501-3596"
-version: 0.1.1
+version: 0.1.2
 date-released: "2026-12-19"
 repository-code: "https://github.com/Plantucha/busit"
 license: Apache-2.0
@@ -67,6 +68,44 @@ references:
     doi: 10.13026/C2QG6Q
     year: 2008
     notes: "The one blind read."
+  - type: data
+    title: "Autonomic Aging: A dataset to quantify changes of cardiovascular autonomic function during healthy aging"
+    authors:
+      - family-names: Schumann
+        given-names: Andy
+      - family-names: Bär
+        given-names: Karl
+    version: 1.0.0
+    doi: 10.13026/2hsy-t491
+    year: 2021
+    notes: "The false-alarm study, primary set."
+  - type: data
+    title: "Fantasia Database"
+    authors:
+      - name: PhysioNet
+    version: 1.0.0
+    doi: 10.13026/C2RG61
+    year: 2003
+    notes: "The false-alarm study, second set."
+  - type: data
+    title: "Brno University of Technology ECG Quality Database (BUT QDB)"
+    authors:
+      - family-names: Nemcova
+        given-names: Andrea
+      - family-names: Smisek
+        given-names: Radovan
+      - family-names: Opravilová
+        given-names: Kamila
+      - family-names: Vitek
+        given-names: Martin
+      - family-names: Smital
+        given-names: Lukas
+      - family-names: Maršánová
+        given-names: Lucie
+    version: 1.0.0
+    doi: 10.13026/kah4-0w24
+    year: 2020
+    notes: "The false-alarm study, long records."
   - type: article
     title: "A new method for detecting atrial fibrillation using R-R intervals"
     authors:

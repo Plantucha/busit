@@ -14,6 +14,9 @@ annotation file of a set is in this repository. The figures and the window count
 | MIT-BIH Arrhythmia Database 1.0.0 (`mitdb`) | ODC-By 1.0 | doi:10.13026/C2F305 | fit |
 | MIT-BIH Normal Sinus Rhythm Database 1.0.0 (`nsrdb`) | ODC-By 1.0 | doi:10.13026/C2NK5R | fit |
 | Long Term AF Database 1.0.0 (`ltafdb`) | ODC-By 1.0 | doi:10.13026/C2QG6Q | the one blind read |
+| Autonomic Aging 1.0.0 | ODbL 1.0 | doi:10.13026/2hsy-t491 | false alarms, primary set |
+| Fantasia Database 1.0.0 | ODC-By 1.0 | doi:10.13026/C2RG61 | false alarms, second set |
+| BUT QDB 1.0.0 | CC BY 4.0 | doi:10.13026/kah4-0w24 | false alarms, long records |
 
 ODC-By 1.0 is the Open Data Commons Attribution License v1.0. Its section 4.3 asks for the notice below.
 
@@ -27,6 +30,13 @@ ODC-By 1.0 is the Open Data Commons Attribution License v1.0. Its section 4.3 as
   available under the [ODC Attribution License](https://opendatacommons.org/licenses/by/1-0/).
 - Contains information from [Long Term AF Database](https://physionet.org/content/ltafdb/1.0.0/) which is made available under
   the [ODC Attribution License](https://opendatacommons.org/licenses/by/1-0/).
+- Contains information from [Fantasia Database](https://physionet.org/content/fantasia/1.0.0/) which is made available under
+  the [ODC Attribution License](https://opendatacommons.org/licenses/by/1-0/).
+- Contains information from [Autonomic Aging](https://physionet.org/content/autonomic-aging-cardiovascular/1.0.0/), which is made
+  available here under the [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/).
+- Counts here come from [BUT QDB](https://physionet.org/content/butqdb/1.0.0/), which is under
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The study changed the sampling rate of its signals, and of the signals of
+  Autonomic Aging.
 
 ## The citations that the pages ask for
 
@@ -39,7 +49,15 @@ ODC-By 1.0 is the Open Data Commons Attribution License v1.0. Its section 4.3 as
 - **`nsrdb`:** the page asks only for the PhysioNet citation.
 - **`ltafdb`:** Petrutiu S, Sahakian AV, Swiryn S. Abrupt changes in fibrillatory wave characteristics at the termination of
   paroxysmal atrial fibrillation in humans. Europace 9:466-470 (2007).
-- **PhysioNet, for all four:** Pollard, T., Moody, B. E., Lehman, L., Gow, B., Fernandes, C., Xie, C., Johnson, A., Mark, R. G.,
+- **Autonomic Aging:** Schumann, A., & Bär, K. (2021). Autonomic Aging: A dataset to quantify changes of cardiovascular autonomic
+  function during healthy aging (version 1.0.0). PhysioNet. RRID:SCR_007345. <https://doi.org/10.13026/2hsy-t491>
+- **Fantasia:** Iyengar N, Peng C-K, Morin R, Goldberger AL, Lipsitz LA. Age-related alterations in the fractal scaling of cardiac
+  interbeat interval dynamics. Am J Physiol 1996;271:1078-1084.
+- **BUT QDB, the set itself:** Nemcova, A., Smisek, R., Opravilová, K., Vitek, M., Smital, L., & Maršánová, L. (2020). Brno University of
+  Technology ECG Quality Database (BUT QDB) (version 1.0.0). PhysioNet. RRID:SCR_007345. <https://doi.org/10.13026/kah4-0w24>
+- **BUT QDB:** Smital L, Nemcova A, Saclova L, Smisek R, Opravilova K, Filipenska M, Vitek M. Real-world 24h+ ECG dataset with
+  quality annotations and motion context. Scientific Data. 2026. <https://doi.org/10.1038/s41597-026-07905-w>
+- **PhysioNet, for all seven:** Pollard, T., Moody, B. E., Lehman, L., Gow, B., Fernandes, C., Xie, C., Johnson, A., Mark, R. G.,
   & Heldt, T. (2026). PhysioNet as a global platform for biomedical research. Nature Health.
   <https://doi.org/10.1038/s44360-026-00096-z>
 

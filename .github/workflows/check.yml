@@ -24,10 +24,10 @@ jobs:
           node-version: ${{ matrix.node }}
       - name: The frozen files have their bytes
         run: sha256sum --check --strict --quiet FROZEN.sha256
-      - name: No file of vendor/ or pre-statements/ is absent from the list
+      - name: No file of vendor/, false-alarm/ or pre-statements/ is absent from the list
         run: |
-          git ls-files vendor 'pre-statements/*.md' 'pre-statements/*.tsr' | LC_ALL=C sort > /tmp/have
-          awk '{print $2}' FROZEN.sha256 | grep -E '^(vendor|pre-statements)/' | LC_ALL=C sort > /tmp/listed
+          git ls-files vendor 'false-alarm/*.mjs' 'pre-statements/*.md' 'pre-statements/*.tsr' | LC_ALL=C sort > /tmp/have
+          awk '{print $2}' FROZEN.sha256 | grep -E '^(vendor|false-alarm|pre-statements)/' | LC_ALL=C sort > /tmp/listed
           diff /tmp/have /tmp/listed
       - name: Self-test of the first design
         run: node busit.mjs --selftest
@@ -37,3 +37,7 @@ jobs:
         run: node run.mjs --selftest
       - name: A second calculation of the features
         run: node tests/features.mjs
+      - name: Self-test of the false-alarm tool
+        run: |
+          ln -s .. false-alarm/busit
+          node false-alarm/fa-study.mjs --selftest

@@ -12,6 +12,8 @@ One blind read tested it on a fourth set.**
 
 **It finds recordings with much fibrillation. It is not a general detector of the condition.**
 
+**It also gives a false alarm for about 6 of 100 people without known fibrillation. The study of that is a FAIL.**
+
 *"Bušit" is Czech for "to pound", as a heart does.* Busit is a study, and the name of its rule.
 
 A byproduct project of **[Tepna](https://github.com/Plantucha/Tepna)**
@@ -89,9 +91,20 @@ No stamped text has these figures. [Step 5 of the replication text](REPLICATION.
 The lower limit of G1 is 0.17 points under its gate. These sets also selected the rule, so a met gate here is no
 evidence for it.
 
+## How often it gives a false alarm
+
+**Busit read `possible-af` for 6.07 % of 1121 people without known atrial fibrillation.** The exact 95 % interval is 4.74 %
+to 7.63 %. The plan permitted an upper limit of 2 %, and the result was 7.37 %, so the study is a **FAIL**.
+
+The people were 18 to 92 years old. The recordings were at rest and short, 19 minutes on average. In a group where
+fibrillation is rare, most alarms of this rule are false.
+
+The data are Autonomic Aging 1.0.0. The [plan](pre-statements/2026-12-19-busit-false-alarm-study.md), its
+[note](pre-statements/2026-12-19-busit-false-alarm-study.note-1.md) and the
+[result](pre-statements/2026-12-19-busit-false-alarm-study.result.md) have time stamps. The rule did not change after this study.
+
 ## What the result does not say
 
-- **The blind read does not measure the false alarms of healthy people.** LTAFDB has one record with no fibrillation.
 - **The record verdict does not name most records with little fibrillation.** Of 37 records with a share under 30 %, 33 do
   not read `possible-af`. Of those 33, 20 read `no-af`.
 - **No set comes from a chest strap.**
@@ -107,7 +120,8 @@ The [model card](model-cards/busit.md) has the full list.
 | `busit2.mjs`, `rule-2.json` | the frozen tool and settings of the second design. `run.mjs` uses these |
 | `busit.mjs`, `rule.json` | the tool and settings of the first design, which ended at its fit. Nothing uses them |
 | `vendor/` | unchanged files of Tepna: the ECG code and the study tool |
-| `pre-statements/` | the plans, the notes and the result. Each has two signed time stamps and a Bitcoin proof |
+| `pre-statements/` | the plans, the notes and the results. Each has two signed time stamps and a Bitcoin proof |
+| `false-alarm/` | the two tools of the false-alarm study |
 | `blind-read/` | the output of the one read: pooled figures, and window counts for each public record |
 | `FROZEN.sha256` | the SHA-256 of each file that must not change |
 | `tests/` | a second calculation of the features, from the text of the model card |

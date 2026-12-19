@@ -9,8 +9,10 @@ SPDX-License-Identifier: Apache-2.0
 
 ## Limits
 
-1. **The blind read does not measure the false alarms of healthy people.** One of its 84 records has no fibrillation.
-   Only the fit sets hold more such records, and those sets selected the rule.
+1. **The rule gives many false alarms.** It read `possible-af` for 6.07 % of 1121 people without known atrial fibrillation
+   (95 % interval 4.74 % to 7.63 %). The plan permitted 2 % at its upper limit, and the result was 7.37 %: **FAIL**. The
+   recordings were short and at rest. The share does not transfer to a night. An alarm can be true, so the share is an
+   upper figure. [The table](#false-alarms-in-people-without-known-fibrillation) has the groups.
 2. **The rule misses one gate on the fit sets.** In the earlier study of Tepna, gate G1 needs a sensitivity of 85 % on
    `afdb`, with a lower limit of 80 %. The rule gives 88.31 %, with a lower limit of 79.83 %. It meets the other four
    gates. [This command](../REPLICATION.md#5-the-gate-that-the-rule-misses) prints the figures.
@@ -34,10 +36,10 @@ SPDX-License-Identifier: Apache-2.0
 | **Predicts** | For a window of 32 intervals: a flag or no flag. For a record: `no-af`, `occasional-irregular`, `possible-af` or `insufficient`. |
 | **Needs** | One ECG lead in microvolts, and its sampling rate. |
 | **Settings from** | 89 records of three open sets: `afdb`, `mitdb` and `nsrdb`. |
-| **Tested on** | 84 records of LTAFDB 1.0.0, one read. |
+| **Tested on** | 84 records of LTAFDB 1.0.0, one read. For false alarms, 1121 people of Autonomic Aging 1.0.0, one read. |
 | **Compared with** | The rhythm labels of the sets. `nsrdb` has no such labels, and the study reads all of it as normal rhythm. |
 | **Files** | `rule-2.json` (settings), `busit2.mjs` (formulas), `vendor/` (beats, quality, beat types), `run.mjs` (one file). |
-| **Grade in Tepna** | `emerging`. The plan permits no higher grade. |
+| **Grade in Tepna** | `experimental`. It was `emerging` before the false-alarm study. |
 
 ## The rule
 
@@ -78,6 +80,25 @@ The limits are a 95 % bootstrap over records: 2000 resamples, seed 20261217.
   specificity is 92.9 % on 5,146 windows, with a lower limit of 89.6 %.
 - Windows with no features: 1,920 fibrillation windows and 3,807 others. The rule does not flag them, and they count in the
   rates.
+
+## False alarms in people without known fibrillation
+
+One read of 2026-12-19, with a stamped plan. The gate was an upper limit of 2 % on the first row. Its one-sided upper limit is
+7.37 %, so the status is **FAIL**.
+
+| group | people | `possible-af` | share | 95 % interval |
+|---|---|---|---|---|
+| Autonomic Aging, all | 1121 | 68 | 6.07 % | 4.74 to 7.63 |
+| under 60 years | 1013 | 60 | 5.92 % | 4.55 to 7.56 |
+| 60 years or more | 82 | 5 | 6.10 % | 2.01 to 13.66 |
+| Fantasia, younger | 20 | 1 | 5.00 % | 0.13 to 24.87 |
+| Fantasia, older | 20 | 0 | 0 % | 0 to 16.84 |
+
+- The count of 68 holds one recording that has no signal file. The plan counts it as an alarm.
+- The two age rows leave out that recording and 25 people with no stated age. Two of those 25 read `possible-af`.
+- The cause of the alarms is not known. The read measured no breath and no P wave.
+
+The [result](../pre-statements/2026-12-19-busit-false-alarm-study.result.md) has all groups, with the 18 long records of BUT QDB.
 
 ## Figures of the fit (development figures, not a result)
 
