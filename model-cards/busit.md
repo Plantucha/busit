@@ -13,7 +13,7 @@ SPDX-License-Identifier: Apache-2.0
    Only the fit sets hold more such records, and those sets selected the rule.
 2. **The rule misses one gate on the fit sets.** In the earlier study of Tepna, gate G1 needs a sensitivity of 85 % on
    `afdb`, with a lower limit of 80 %. The rule gives 88.31 %, with a lower limit of 79.83 %. It meets the other four
-   gates.
+   gates. [This command](../REPLICATION.md#5-the-gate-that-the-rule-misses) prints the figures.
 3. **The record verdict finds much fibrillation, not little.** Of 37 blind records with a share under 30 %, 4 read
    `possible-af`, 13 read `occasional-irregular` and 20 read `no-af`.
 4. **It does not find the edges of an episode.** The mean over five windows blurs them. Windows at a rhythm change are

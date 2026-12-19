@@ -48,8 +48,8 @@ annotation file. A line of a text file that is not a number stops the tool. It n
 
 | design | what it changed | leave-one-record-out sensitivity on `afdb` | blind read |
 |---|---|---|---|
-| first ([plan](pre-statements/2026-12-18-busit.md), [note](pre-statements/2026-12-18-busit.note-1.md)) | an unknown beat is absent from the count of early beats | 60.6 % | **none: it ended at its fit** |
-| second ([plan](pre-statements/2026-12-18-busit-2.md), [note](pre-statements/2026-12-18-busit-2.note-1.md)) | the same, with early beats out and a mean over neighbour windows | 88.3 % | one, with the result below |
+| first ([plan](pre-statements/2026-12-18-busit.md), [note](pre-statements/2026-12-18-busit.note-1.md)) | an unknown beat is absent from the ectopy count, and only `V` beats are in it | 60.6 % | **none: it ended at its fit** |
+| second ([plan](pre-statements/2026-12-18-busit-2.md), [note](pre-statements/2026-12-18-busit-2.note-1.md)) | the same, with intervals at `S` and `V` beats out, and a mean over neighbour windows | 88.3 % | one, with the result below |
 
 The first design reached a fit sensitivity of 64.7 %, and the gate of the blind read was 85 %. Its blind set stayed
 closed. The second design came from a look at the same fit sets. Thus its fit figures are optimistic.
@@ -81,6 +81,8 @@ of them and **misses one**. Thus the status of that study is FAIL.
 | G2b, specificity on the non-AF windows of `afdb` | 90 %, lower limit 85 % | 98.6 %, lower limit 97.5 % | yes |
 | G3a, records with no fibrillation that read `possible-af` | 5 % or less | 3.4 % (2 of 58) | yes |
 | G3b, records with 30 % fibrillation or more that read `possible-af` | 80 % | 94.1 % (16 of 17) | yes |
+
+No stamped text has these figures. [Step 5 of the replication text](REPLICATION.md#5-the-gate-that-the-rule-misses) has the command that prints them.
 
 The lower limit of G1 is 0.17 points under its gate. These sets also selected the rule, so a met gate here is no
 evidence for it.
