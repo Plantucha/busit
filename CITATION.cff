@@ -67,3 +67,106 @@ references:
     doi: 10.13026/C2QG6Q
     year: 2008
     notes: "The one blind read."
+  - type: article
+    title: "A new method for detecting atrial fibrillation using R-R intervals"
+    authors:
+      - family-names: Moody
+        given-names: "George B."
+      - family-names: Mark
+        given-names: "Roger G."
+    journal: "Computers in Cardiology"
+    year: 1983
+    volume: "10"
+    start: "227"
+    end: "230"
+  - type: article
+    title: "A real-time QRS detection algorithm"
+    authors:
+      - family-names: Pan
+        given-names: "J."
+      - family-names: Tompkins
+        given-names: "W. J."
+    journal: "IEEE Transactions on Biomedical Engineering"
+    year: 1985
+    volume: "32"
+    issue: "3"
+    start: "230"
+    end: "236"
+    doi: 10.1109/TBME.1985.325532
+  - type: article
+    title: "Automatic detection of atrial fibrillation using the coefficient of variation and density histograms of RR and deltaRR intervals"
+    authors:
+      - family-names: Tateno
+        given-names: "K."
+      - family-names: Glass
+        given-names: "L."
+    journal: "Medical & Biological Engineering & Computing"
+    year: 2001
+    volume: "39"
+    issue: "6"
+    start: "664"
+    end: "671"
+    doi: 10.1007/BF02345439
+  - type: article
+    title: "A Mathematical Theory of Communication"
+    authors:
+      - family-names: Shannon
+        given-names: "Claude E."
+    journal: "Bell System Technical Journal"
+    year: 1948
+    volume: "27"
+    issue: "3"
+    start: "379"
+    end: "423"
+    doi: 10.1002/j.1538-7305.1948.tb01338.x
+  - type: article
+    title: "Automatic real time detection of atrial fibrillation"
+    authors:
+      - family-names: Dash
+        given-names: "S."
+      - family-names: Chon
+        given-names: "K. H."
+      - family-names: Lu
+        given-names: "S."
+      - family-names: Raeder
+        given-names: "E. A."
+    journal: "Annals of Biomedical Engineering"
+    year: 2009
+    volume: "37"
+    issue: "9"
+    start: "1701"
+    end: "1709"
+    doi: 10.1007/s10439-009-9740-z
+  - type: article
+    title: "Automatic online detection of atrial fibrillation based on symbolic dynamics and Shannon entropy"
+    authors:
+      - family-names: Zhou
+        given-names: "Xiaolin"
+      - family-names: Ding
+        given-names: "Hongxia"
+      - family-names: Ung
+        given-names: "Benjamin"
+      - family-names: Pickwell-MacPherson
+        given-names: "Emma"
+      - family-names: Zhang
+        given-names: "Yuanting"
+    journal: "BioMedical Engineering OnLine"
+    year: 2014
+    volume: "13"
+    issue: "1"
+    start: "18"
+    doi: 10.1186/1475-925X-13-18
+  - type: article
+    title: "Accurate estimation of entropy in very short physiological time series: the problem of atrial fibrillation detection in implanted ventricular devices"
+    authors:
+      - family-names: Lake
+        given-names: "Douglas E."
+      - family-names: Moorman
+        given-names: "J. Randall"
+    journal: "American Journal of Physiology - Heart and Circulatory Physiology"
+    year: 2011
+    volume: "300"
+    issue: "1"
+    start: "H319"
+    end: "H325"
+    doi: 10.1152/ajpheart.00561.2010

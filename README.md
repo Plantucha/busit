@@ -126,5 +126,6 @@ All three run on made-up input. [`REPLICATION.md`](REPLICATION.md) has the comma
 
 ## Cite and licence
 
-[`CITATION.cff`](CITATION.cff) has the citation. Code and texts are under [Apache-2.0](LICENSE). The ECG sets
+[`CITATION.cff`](CITATION.cff) has the citation. [`ATTRIBUTION.md`](ATTRIBUTION.md#method-literature) names the papers
+behind the method, the ECG sets and the files of Tepna. Code and texts are under [Apache-2.0](LICENSE). The ECG sets
 stay under their own licence, which is in [`ATTRIBUTION.md`](ATTRIBUTION.md).

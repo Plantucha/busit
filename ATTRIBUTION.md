@@ -43,6 +43,22 @@ ODC-By 1.0 is the Open Data Commons Attribution License v1.0. Its section 4.3 as
   & Heldt, T. (2026). PhysioNet as a global platform for biomedical research. Nature Health.
   <https://doi.org/10.1038/s44360-026-00096-z>
 
+## Method literature
+
+The rule is not a new idea. These papers describe the same kind of method: an irregularity measure on the beat intervals.
+The stamped plans do not name them. The settings come from the three fit sets, and the study compares no figure with
+theirs.
+
+| part of the rule | paper |
+|---|---|
+| the beat finder in `vendor/ecgdex-dsp.js` | Pan J, Tompkins WJ. A real-time QRS detection algorithm. IEEE Trans Biomed Eng 32(3):230-236 (1985). doi:10.1109/TBME.1985.325532 |
+| fibrillation from the beat intervals | Moody and Mark 1983, above |
+| the spread (the coefficient of variation) | Tateno K, Glass L. Automatic detection of atrial fibrillation using the coefficient of variation and density histograms of RR and deltaRR intervals. Med Biol Eng Comput 39(6):664-671 (2001). doi:10.1007/BF02345439 |
+| the disorder (the Shannon entropy) | Shannon CE. A mathematical theory of communication. Bell Syst Tech J 27(3):379-423 (1948). doi:10.1002/j.1538-7305.1948.tb01338.x |
+| Shannon entropy for fibrillation | Dash S, Chon KH, Lu S, Raeder EA. Automatic real time detection of atrial fibrillation. Ann Biomed Eng 37(9):1701-1709 (2009). doi:10.1007/s10439-009-9740-z |
+| Shannon entropy for fibrillation | Zhou X, Ding H, Ung B, Pickwell-MacPherson E, Zhang Y. Automatic online detection of atrial fibrillation based on symbolic dynamics and Shannon entropy. Biomed Eng Online 13:18 (2014). doi:10.1186/1475-925X-13-18 |
+| entropy on short windows | Lake DE, Moorman JR. Accurate estimation of entropy in very short physiological time series: the problem of atrial fibrillation detection in implanted ventricular devices. Am J Physiol Heart Circ Physiol 300(1):H319-H325 (2011). doi:10.1152/ajpheart.00561.2010 |
+
 ## Software
 
 | software | licence | record | part in the study |
