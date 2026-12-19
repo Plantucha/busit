@@ -15,6 +15,7 @@ You need Node.js 22 or newer, `sha256sum`, and OpenSSL for the stamps. No packag
     node busit.mjs --selftest
     node busit2.mjs --selftest
     node run.mjs --selftest
+    node tests/features.mjs
     sha256sum --check FROZEN.sha256
     sha256sum rule-2.json busit2.mjs
     git ls-files vendor | LC_ALL=C sort | xargs sha256sum | sha256sum

@@ -10,6 +10,8 @@ SPDX-License-Identifier: Apache-2.0
 **A rule that flags fibrillation in windows of 32 beat intervals. Three open ECG sets selected its settings.
 One blind read tested it on a fourth set.**
 
+**It finds recordings with much fibrillation. It is not a general detector of the condition.**
+
 *"Bušit" is Czech for "to pound", as a heart does.* Busit is a study, and the name of its rule.
 
 A byproduct project of **[Tepna](https://github.com/Plantucha/Tepna)**
@@ -108,6 +110,7 @@ The [model card](model-cards/busit.md) has the full list.
 | `pre-statements/` | the plans, the notes and the result. Each has two signed time stamps and a Bitcoin proof |
 | `blind-read/` | the output of the one read: pooled figures, and window counts for each public record |
 | `FROZEN.sha256` | the SHA-256 of each file that must not change |
+| `tests/` | a second calculation of the features, from the text of the model card |
 | `explore/` | the look at the fit sets between the two designs |
 
 No ECG signal and no annotation file is here. [`ATTRIBUTION.md`](ATTRIBUTION.md) names the sources.
@@ -116,8 +119,9 @@ No ECG signal and no annotation file is here. [`ATTRIBUTION.md`](ATTRIBUTION.md)
 
     node busit2.mjs --selftest
     node run.mjs --selftest
+    node tests/features.mjs
 
-Both run on made-up input. [`REPLICATION.md`](REPLICATION.md) has the commands for the stamps, the fit and the read.
+All three run on made-up input. [`REPLICATION.md`](REPLICATION.md) has the commands for the stamps, the fit and the read.
 
 ## Cite and licence
 

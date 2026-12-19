@@ -46,8 +46,8 @@ SPDX-License-Identifier: Apache-2.0
   with a gap has no score.
 - **Clean step:** interval `j` is out when beat `j` or beat `j-1` has type `S` or `V`. A beat of type `U` (unknown) does not
   remove an interval.
-- **Spread:** the standard deviation of the kept intervals divided by their mean.
-- **Disorder:** the entropy of the changes between adjacent kept intervals, in bins of 25 ms. The divisor is the logarithm of
+- **Spread:** the standard deviation of the kept intervals divided by their mean. The deviation has the divisor n, not n-1.
+- **Disorder:** the entropy of the changes between adjacent kept intervals, each rounded to the nearest 25 ms. The divisor is the logarithm of
   the number of changes, so the range is 0 to 1. With fewer than 12 changes, the window has no features.
 - **Context:** the mean of both features over the window and two windows on each side. It stops at a window with a gap.
 - **Ventricular share:** `V` beats divided by the beats of type `N`, `S` or `V`. With fewer than 8 such beats it is null.

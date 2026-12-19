@@ -14,11 +14,14 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [22, 24]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: ${{ matrix.node }}
       - name: The frozen files have their bytes
         run: sha256sum --check --strict --quiet FROZEN.sha256
       - name: No file of vendor/ or pre-statements/ is absent from the list
@@ -32,3 +35,5 @@ jobs:
         run: node busit2.mjs --selftest
       - name: Self-test of the single-file tool
         run: node run.mjs --selftest
+      - name: A second calculation of the features
+        run: node tests/features.mjs
