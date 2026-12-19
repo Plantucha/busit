@@ -111,6 +111,7 @@ The [model card](model-cards/busit.md) has the full list.
 | `blind-read/` | the output of the one read: pooled figures, and window counts for each public record |
 | `FROZEN.sha256` | the SHA-256 of each file that must not change |
 | `tests/` | a second calculation of the features, from the text of the model card |
+| `fit-logs/` | the logs and the times of the two fits |
 | `explore/` | the look at the fit sets between the two designs |
 
 No ECG signal and no annotation file is here. [`ATTRIBUTION.md`](ATTRIBUTION.md) names the sources.

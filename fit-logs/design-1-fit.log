@@ -1,0 +1,37 @@
+shipped rule
+  afdb: sensitivity 27.9 % (3965 of 14191; 22 records; 17.0 to 37.1) · specificity 99.3 % (18339 of 18473; 21 records; 98.6 to 99.7)
+  mitdb: sensitivity 49.1 % (143 of 291; 8 records; 25.7 to 65.0) · specificity 92.4 % (2675 of 2894; 45 records; 87.4 to 96.8)
+  nsrdb: sensitivity — % (0 of 0; 0 records; — to —) · specificity 98.8 % (53313 of 53937; 18 records; 97.0 to 99.8)
+  class Z: possible-af 5 of 58
+  class F: possible-af 0 of 0
+  class L: possible-af 0 of 14
+  class H: possible-af 7 of 17
+defect-only rule
+  afdb: sensitivity 57.4 % (8151 of 14191; 22 records; 48.9 to 65.9) · specificity 96.7 % (17871 of 18473; 21 records; 95.3 to 98.3)
+  mitdb: sensitivity 55.0 % (160 of 291; 8 records; 38.7 to 67.0) · specificity 89.2 % (2581 of 2894; 45 records; 83.0 to 94.5)
+  nsrdb: sensitivity — % (0 of 0; 0 records; — to —) · specificity 98.8 % (53298 of 53937; 18 records; 97.0 to 99.8)
+  class Z: possible-af 7 of 58
+  class F: possible-af 0 of 0
+  class L: possible-af 0 of 14
+  class H: possible-af 13 of 17
+  afdb, null share only: sensitivity 83.9 % (904 of 1078; 5 records; 66.1 to 96.4) · specificity 95.9 % (670 of 699; 8 records; 84.7 to 97.2)
+  mitdb, null share only: sensitivity — % (0 of 0; 0 records; — to —) · specificity 93.3 % (84 of 90; 3 records; 73.7 to 100.0)
+  nsrdb, null share only: sensitivity — % (0 of 0; 0 records; — to —) · specificity — % (0 of 0; 0 records; — to —)
+eligible candidates: 141 of 896
+selected rule {"ect":"V","c":0.1,"h":0.78,"e":0.15}
+  afdb: sensitivity 64.7 % (9181 of 14191; 22 records; 52.0 to 77.1) · specificity 97.6 % (18027 of 18473; 21 records; 96.5 to 98.7)
+  mitdb: sensitivity 65.6 % (191 of 291; 8 records; 43.5 to 91.1) · specificity 92.0 % (2662 of 2894; 45 records; 87.3 to 96.2)
+  nsrdb: sensitivity — % (0 of 0; 0 records; — to —) · specificity 99.0 % (53382 of 53937; 18 records; 97.6 to 99.8)
+  class Z: possible-af 2 of 58
+  class F: possible-af 0 of 0
+  class L: possible-af 1 of 14
+  class H: possible-af 17 of 17
+  afdb, null share only: sensitivity 66.2 % (714 of 1078; 5 records; 40.2 to 85.2) · specificity 97.3 % (680 of 699; 8 records; 84.7 to 98.8)
+  mitdb, null share only: sensitivity — % (0 of 0; 0 records; — to —) · specificity 94.4 % (85 of 90; 3 records; 78.9 to 100.0)
+  nsrdb, null share only: sensitivity — % (0 of 0; 0 records; — to —) · specificity — % (0 of 0; 0 records; — to —)
+leave-one-record-out on afdb: sensitivity 60.6 % (8594 of 14191; 22 records; 43.7 to 75.7) · specificity 97.6 % (18031 of 18473; 21 records; 96.6 to 98.7)
+selected in the folds: {"{\"ect\":\"V\",\"c\":0.1,\"h\":0.78,\"e\":0.15}":17,"{\"ect\":\"V\",\"c\":0.15,\"h\":0.76,\"e\":0.1}":6}
+
+real	0m55.286s
+user	0m55.548s
+sys	0m0.100s

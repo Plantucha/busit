@@ -84,10 +84,16 @@ files first.
 
 The capture prints 89 records and 2 refused: two records of `afdb` have no signal file. The fit prints 305 eligible candidates of 1980,
 and the figures of the [model card](model-cards/busit.md). The last digest must be the one of step 1.
-The fit can take ten minutes.
+The capture took 18 minutes for this study, and the fit took nine. [`fit-logs/`](fit-logs/README.md) has the logs and the times.
 
 **The first design** has the same commands with `busit.mjs`, and it writes `rule.json`. It prints 141 eligible candidates of 896. Its
 sensitivity on `afdb` is 64.7 %, and the gate of the blind read was 85 %. Thus it ended there, and it has no blind read.
+
+The look between the two designs has these commands:
+
+    mkdir out
+    node busit.mjs capture --afdb D/afdb --mitdb D/mitdb --nsrdb D/nsrdb --out out/fit-windows.json
+    node explore/fit-diagnosis.mjs
 
 ## 5. The gate that the rule misses
 
@@ -119,3 +125,13 @@ Do not change the rule. Score it one time on a set with rhythm labels, and write
 - records with flutter or with frequent early beats.
 
 Report each gate that the rule misses, and each record that the tool refuses.
+
+## 8. Known points of the frozen tool
+
+An outside reader found these points. `busit2.mjs` cannot change, and none of them changes a figure of this study:
+
+- The selection accepts a fit set with no class Z record, because it reads the empty share as 0. The fit sets have 58 such records.
+- The gain over the shipped rule pairs the two arms by position, not by record name. Both arms come from one list of 84 records.
+- `score` prints the heading `new rule` two times. The second one is above the rates of the windows with a null share.
+- An import of `busit2.mjs` alone uses the divisor n-1 for the spread. The spread is then about 2 % too high. Each command of the tool
+  selects n first, and so does `run.mjs`.

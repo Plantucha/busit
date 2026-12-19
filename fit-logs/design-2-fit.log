@@ -1,0 +1,24 @@
+shipped rule
+  afdb: sensitivity 27.9 % (3965 of 14191; 22 records; 17.0 to 37.1) · specificity 99.3 % (18339 of 18473; 21 records; 98.6 to 99.7)
+  mitdb: sensitivity 49.1 % (143 of 291; 8 records; 25.7 to 65.0) · specificity 92.4 % (2675 of 2894; 45 records; 87.4 to 96.8)
+  nsrdb: sensitivity — % (0 of 0; 0 records; — to —) · specificity 98.8 % (53313 of 53937; 18 records; 97.0 to 99.8)
+  class Z: possible-af 5 of 58
+  class F: possible-af 0 of 0
+  class L: possible-af 0 of 14
+  class H: possible-af 7 of 17
+eligible candidates: 305 of 1980
+selected rule {"clean":"SV","m":5,"c":0.08,"h":0.74,"e":0.5}
+  afdb: sensitivity 88.3 % (12532 of 14191; 22 records; 79.8 to 94.2) · specificity 98.6 % (18207 of 18473; 21 records; 97.5 to 99.4)
+  mitdb: sensitivity 92.8 % (270 of 291; 8 records; 83.5 to 100.0) · specificity 92.4 % (2675 of 2894; 45 records; 87.2 to 96.9)
+  nsrdb: sensitivity — % (0 of 0; 0 records; — to —) · specificity 98.3 % (53030 of 53937; 18 records; 96.4 to 99.6)
+  class Z: possible-af 2 of 58
+  class F: possible-af 0 of 0
+  class L: possible-af 1 of 14
+  class H: possible-af 16 of 17
+  afdb, null share only: sensitivity 87.8 % (947 of 1078; 5 records; 71.4 to 96.9) · specificity 97.0 % (678 of 699; 8 records; 83.7 to 98.8)
+  mitdb, null share only: sensitivity — % (0 of 0; 0 records; — to —) · specificity 96.7 % (87 of 90; 3 records; 89.5 to 100.0)
+  nsrdb, null share only: sensitivity — % (0 of 0; 0 records; — to —) · specificity — % (0 of 0; 0 records; — to —)
+leave-one-record-out on afdb: sensitivity 88.3 % (12532 of 14191; 22 records; 79.8 to 94.2) · specificity 98.6 % (18207 of 18473; 21 records; 97.5 to 99.4)
+selected in the folds: {"{\"clean\":\"SV\",\"m\":5,\"c\":0.08,\"h\":0.74,\"e\":0.5}":23}
+STOP RULE: leave-one-record-out sensitivity 88.3 %, needs 85 %: the read can run
+EXIT=0
