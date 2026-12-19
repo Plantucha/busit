@@ -101,12 +101,13 @@ The [model card](model-cards/busit.md) has the full list.
 
 | path | what |
 |---|---|
-| `run.mjs` | the rule on one file. It came after the read, and no stamp covers it |
+| `run.mjs` | the rule on one file. It came after the read, and no stamp covers it. Its share is not a figure of the study |
 | `busit2.mjs`, `rule-2.json` | the frozen tool and settings of the second design |
 | `busit.mjs`, `rule.json` | the tool and settings of the first design |
 | `vendor/` | unchanged files of Tepna: the ECG code and the study tool |
 | `pre-statements/` | the plans, the notes and the result. Each has two signed time stamps and a Bitcoin proof |
 | `blind-read/` | the output of the one read: pooled figures, and window counts for each public record |
+| `FROZEN.sha256` | the SHA-256 of each file that must not change |
 | `explore/` | the look at the fit sets between the two designs |
 
 No ECG signal and no annotation file is here. [`ATTRIBUTION.md`](ATTRIBUTION.md) names the sources.

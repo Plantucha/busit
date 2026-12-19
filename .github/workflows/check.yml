@@ -1,0 +1,34 @@
+# Copyright 2026 Michal Planicka
+# SPDX-License-Identifier: Apache-2.0
+#
+# The self-tests on made-up input, and the bytes of the frozen files. No ECG set is read here.
+name: check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: The frozen files have their bytes
+        run: sha256sum --check --strict --quiet FROZEN.sha256
+      - name: No file of vendor/ or pre-statements/ is absent from the list
+        run: |
+          git ls-files vendor 'pre-statements/*.md' 'pre-statements/*.tsr' | LC_ALL=C sort > /tmp/have
+          awk '{print $2}' FROZEN.sha256 | grep -E '^(vendor|pre-statements)/' | LC_ALL=C sort > /tmp/listed
+          diff /tmp/have /tmp/listed
+      - name: Self-test of the first design
+        run: node busit.mjs --selftest
+      - name: Self-test of the frozen tool
+        run: node busit2.mjs --selftest
+      - name: Self-test of the single-file tool
+        run: node run.mjs --selftest

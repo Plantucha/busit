@@ -12,7 +12,7 @@ authors:
   - family-names: Planicka
     given-names: Michal
     orcid: "https://orcid.org/0009-0008-3501-3596"
-version: 0.1.0
+version: 0.1.1
 date-released: "2026-12-19"
 repository-code: "https://github.com/Plantucha/busit"
 license: Apache-2.0

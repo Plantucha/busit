@@ -15,6 +15,7 @@ You need Node.js 22 or newer, `sha256sum`, and OpenSSL for the stamps. No packag
     node busit.mjs --selftest
     node busit2.mjs --selftest
     node run.mjs --selftest
+    sha256sum --check FROZEN.sha256
     sha256sum rule-2.json busit2.mjs
     git ls-files vendor | LC_ALL=C sort | xargs sha256sum | sha256sum
 
@@ -23,6 +24,9 @@ You need Node.js 22 or newer, `sha256sum`, and OpenSSL for the stamps. No packag
 | `rule-2.json` | `765d46ecbddcd14b86e4b23899492c33321337b3eb2683294bf422e07d5a9013` |
 | `busit2.mjs` | `cf3be69318b6323c8f3ae6b403e275437e5eba576c0b6d162ef0e9301d59d6b2` |
 | `vendor/`, the last command | `6af561cfb9923c3b775193d86c9d526cddee06154e7d2b257c15f57483b3a8da` |
+
+`FROZEN.sha256` lists each file that must not change: both tools and their settings, `vendor/`, the stamped texts and the output of
+the read. GitHub runs these checks at each push.
 
 ## 2. The stamps
 
@@ -101,7 +105,7 @@ A session that did not build the rule ran this command one time, before the resu
 
     node busit2.mjs score --ltafdb D/ltafdb --json result.json
 
-The output is in `blind-read/`. The SHA-256 of `result.json` is `83c3ee7277371f7c11a522f5c5250291d4f11611b049a4770dcf3eb39a7dc731`.
+The output is in `blind-read/`, and its [README](blind-read/README.md) explains the fields. The SHA-256 of `result.json` is `83c3ee7277371f7c11a522f5c5250291d4f11611b049a4770dcf3eb39a7dc731`.
 A second group can run the command to check the arithmetic. That is not new evidence. **LTAFDB is spent for this rule**, and for each
 rule that a person selects after a look at these figures.
 

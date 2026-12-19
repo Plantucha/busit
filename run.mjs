@@ -27,6 +27,7 @@ const FROZEN = {
 };
 const POSSIBLE = 30,
   OCCASIONAL = 8; // the shipped record cuts, in percent of the scored windows
+const NOTE = 'This share is not a figure of the study: run.mjs reads the full signal, came after the blind read and has no stamp.';
 
 /** The frozen rule and its functions, after a check of the bytes.
  *
@@ -195,11 +196,12 @@ async function main(argv) {
     input = { int16: parseMicrovolts(readFileSync(path, 'utf8')), fs: Number(o.fs) };
   }
   const r = await screen(input.int16, input.fs);
-  if (o.json) console.log(JSON.stringify(r));
+  if (o.json) console.log(JSON.stringify({ ...r, note: NOTE }));
   else {
     console.log('verdict: ' + r.verdict + (r.why ? ' (' + r.why + ')' : ''));
     if (r.flaggedPct !== null) console.log(`flagged: ${r.flagged} of ${r.scored} scored windows, ${r.flaggedPct.toFixed(1)} %`);
     console.log(`windows: ${r.windows}, of 32 intervals · scored with no features: ${r.withoutFeatures} · hours: ${r.hours}`);
+    console.log(NOTE);
     console.log('Not a medical device. A clear screen does not exclude atrial fibrillation.');
   }
   return 0;
