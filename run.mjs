@@ -34,10 +34,10 @@ const NOTE = 'This share is not a figure of the study: run.mjs reads the full si
  * busit2.mjs selects its divisor of the SD (n or n-1) from the vendored screen at the start of each of
  * its commands. A plain import does not do that, and the CV is then wrong by a small factor. The frozen
  * file cannot change, so this function starts its self-test in this process. The self-test selects the
- * divisor, and its exit code also proves the functions. */
+ * divisor, and its exit code also proves the functions. Callers that start together share one load. */
 let loaded = null;
-export async function loadFrozen() {
-  if (loaded) return loaded;
+export const loadFrozen = () => (loaded ??= load());
+async function load() {
   for (const [f, want] of Object.entries(FROZEN)) {
     const got = createHash('sha256').update(readFileSync(join(HERE, f))).digest('hex');
     if (got !== want) throw new Error(f + ' does not have the frozen bytes');
@@ -59,9 +59,11 @@ export async function loadFrozen() {
     console.log = log;
   }
   if (code !== 0) throw new Error('the self-test of busit2.mjs did not pass: ' + said.join(' | '));
-  loaded = { rule, windowsOf: mod.windowsOf, decide: mod.decide };
-  return loaded;
+  return { rule, windowsOf: mod.windowsOf, decide: mod.decide };
 }
+
+/** Pure: true when no sample leaves the range of 20 microvolts around 0, as in a file in millivolts. */
+export const looksLikeMillivolts = (int16) => int16.every((v) => Math.abs(v) <= 20);
 
 /** Pure: one sample a line, in microvolts. A line that is not a number is an error, never a zero. */
 export function parseMicrovolts(text) {
@@ -155,6 +157,10 @@ async function selftest() {
       return true;
     }
   };
+  const { argv } = process,
+    { log } = console;
+  const pair = await Promise.allSettled([screen(new Int16Array(500), 250), screen(new Int16Array(500), 250)]);
+  ok('two screens can start together', pair.every((p) => p.status === 'fulfilled') && process.argv === argv && console.log === log);
   const rnd = S.mulberry32(11),
     fs = 250;
   const even = await screen(madeUp(Array.from({ length: 400 }, () => 850 + 20 * rnd()), fs, rnd), fs);
@@ -168,6 +174,7 @@ async function selftest() {
   ok('the text reader keeps the numbers', parseMicrovolts('1\n-2.6\n3\n\n').join() === '1,-3,3');
   ok('an empty line inside the data is an error', throws(() => parseMicrovolts('1\n\n3\n')));
   ok('a word is an error', throws(() => parseMicrovolts('1\nNaN\n')));
+  ok('a signal in millivolts is seen, and one in microvolts is not', looksLikeMillivolts(parseMicrovolts('1.1\n-0.2\n')) && !looksLikeMillivolts(parseMicrovolts('1100\n-200\n')));
   ok('a value outside 16 bits is an error', throws(() => parseMicrovolts('40000\n')));
   ok('a sampling rate of 0 is an error', await screen(new Int16Array(10), 0).then(() => false, () => true));
   console.log(bad ? `${bad} of ${n} checks failed` : `${n} of ${n} checks pass`);
@@ -187,13 +194,14 @@ async function main(argv) {
   }
   if (!path) throw new Error('give a file: node run.mjs <record.hea>, or node run.mjs <file.txt> --fs HZ');
   let input;
-  if (path.endsWith('.hea')) {
+  if (/\.hea$/i.test(path)) {
     if (o.fs) throw new Error('--fs is for a text file: a .hea file gives its own rate');
     if (!/^[1-9]\d*$/.test(o.signal)) throw new Error('--signal needs a number from 1');
     input = readWfdb(path, Number(o.signal));
   } else {
     if (!(Number(o.fs) > 0)) throw new Error('a text file needs --fs, the samples in one second');
     input = { int16: parseMicrovolts(readFileSync(path, 'utf8')), fs: Number(o.fs) };
+    if (looksLikeMillivolts(input.int16)) console.error('run.mjs: no sample is above 20 microvolts. The file must be in microvolts, not millivolts.');
   }
   const r = await screen(input.int16, input.fs);
   if (o.json) console.log(JSON.stringify({ ...r, note: NOTE }));

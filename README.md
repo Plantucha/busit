@@ -104,8 +104,8 @@ The [model card](model-cards/busit.md) has the full list.
 | path | what |
 |---|---|
 | `run.mjs` | the rule on one file. It came after the read, and no stamp covers it. Its share is not a figure of the study |
-| `busit2.mjs`, `rule-2.json` | the frozen tool and settings of the second design |
-| `busit.mjs`, `rule.json` | the tool and settings of the first design |
+| `busit2.mjs`, `rule-2.json` | the frozen tool and settings of the second design. `run.mjs` uses these |
+| `busit.mjs`, `rule.json` | the tool and settings of the first design, which ended at its fit. Nothing uses them |
 | `vendor/` | unchanged files of Tepna: the ECG code and the study tool |
 | `pre-statements/` | the plans, the notes and the result. Each has two signed time stamps and a Bitcoin proof |
 | `blind-read/` | the output of the one read: pooled figures, and window counts for each public record |
