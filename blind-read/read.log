@@ -1,0 +1,117 @@
+765d46ecbddcd14b86e4b23899492c33321337b3eb2683294bf422e07d5a9013  rule-2.json
+cf3be69318b6323c8f3ae6b403e275437e5eba576c0b6d162ef0e9301d59d6b2  busit2.mjs
+ltafdb/00: 3369 windows, check agrees, 54 s
+ltafdb/01: 2832 windows, check agrees, 77 s
+ltafdb/03: 2566 windows, check agrees, 36 s
+ltafdb/05: 3532 windows, check agrees, 51 s
+ltafdb/06: 3294 windows, check agrees, 42 s
+ltafdb/07: 3217 windows, check agrees, 50 s
+ltafdb/08: 3385 windows, check agrees, 26 s
+ltafdb/10: 3329 windows, check agrees, 50 s
+ltafdb/100: 2902 windows, check agrees, 33 s
+ltafdb/101: 3099 windows, check agrees, 36 s
+ltafdb/102: 3576 windows, check agrees, 42 s
+ltafdb/103: 4738 windows, check agrees, 139 s
+ltafdb/104: 2638 windows, check agrees, 33 s
+ltafdb/105: 2170 windows, check agrees, 24 s
+ltafdb/11: 3245 windows, check agrees, 60 s
+ltafdb/110: 3546 windows, check agrees, 35 s
+ltafdb/111: 3225 windows, check agrees, 34 s
+ltafdb/112: 3636 windows, check agrees, 56 s
+ltafdb/113: 3565 windows, check agrees, 53 s
+ltafdb/114: 4040 windows, check agrees, 74 s
+ltafdb/115: 3462 windows, check agrees, 66 s
+ltafdb/116: 3523 windows, check agrees, 40 s
+ltafdb/117: 3131 windows, check agrees, 51 s
+ltafdb/118: 3969 windows, check agrees, 61 s
+ltafdb/119: 3155 windows, check agrees, 39 s
+ltafdb/12: 3663 windows, check agrees, 63 s
+ltafdb/120: 3495 windows, check agrees, 33 s
+ltafdb/121: 2406 windows, check agrees, 37 s
+ltafdb/122: 2784 windows, check agrees, 52 s
+ltafdb/13: 2155 windows, check agrees, 32 s
+ltafdb/15: 2692 windows, check agrees, 52 s
+ltafdb/16: 3876 windows, check agrees, 63 s
+ltafdb/17: 4319 windows, check agrees, 121 s
+ltafdb/18: 4425 windows, check agrees, 123 s
+ltafdb/19: 3378 windows, check agrees, 43 s
+ltafdb/20: 3380 windows, check agrees, 68 s
+ltafdb/200: 2583 windows, check agrees, 74 s
+ltafdb/201: 2698 windows, check agrees, 86 s
+ltafdb/202: 4550 windows, check agrees, 164 s
+ltafdb/203: 2308 windows, check agrees, 63 s
+ltafdb/204: 4277 windows, check agrees, 122 s
+ltafdb/205: 3680 windows, check agrees, 101 s
+ltafdb/206: 3820 windows, check agrees, 130 s
+ltafdb/207: 4143 windows, check agrees, 124 s
+ltafdb/208: 3828 windows, check agrees, 109 s
+ltafdb/21: 2585 windows, check agrees, 72 s
+ltafdb/22: 3990 windows, check agrees, 97 s
+ltafdb/23: 3125 windows, check agrees, 71 s
+ltafdb/24: 3213 windows, check agrees, 76 s
+ltafdb/25: 3431 windows, check agrees, 95 s
+ltafdb/26: 2196 windows, check agrees, 28 s
+ltafdb/28: 3103 windows, check agrees, 45 s
+ltafdb/30: 991 windows, check agrees, 11 s
+ltafdb/32: 2845 windows, check agrees, 30 s
+ltafdb/33: 3786 windows, check agrees, 63 s
+ltafdb/34: 4218 windows, check agrees, 92 s
+ltafdb/35: 2780 windows, check agrees, 29 s
+ltafdb/37: 2020 windows, check agrees, 20 s
+ltafdb/38: 2568 windows, check agrees, 23 s
+ltafdb/39: 3563 windows, check agrees, 66 s
+ltafdb/42: 3607 windows, check agrees, 57 s
+ltafdb/43: 3345 windows, check agrees, 49 s
+ltafdb/44: 4630 windows, check agrees, 114 s
+ltafdb/45: 5661 windows, check agrees, 110 s
+ltafdb/47: 2781 windows, check agrees, 27 s
+ltafdb/48: 4580 windows, check agrees, 95 s
+ltafdb/49: 2487 windows, check agrees, 25 s
+ltafdb/51: 2983 windows, check agrees, 30 s
+ltafdb/53: 1618 windows, check agrees, 17 s
+ltafdb/54: 3730 windows, check agrees, 63 s
+ltafdb/55: 3347 windows, check agrees, 37 s
+ltafdb/56: 4368 windows, check agrees, 91 s
+ltafdb/58: 3397 windows, check agrees, 42 s
+ltafdb/60: 3712 windows, check agrees, 54 s
+ltafdb/62: 3805 windows, check agrees, 78 s
+ltafdb/64: 3743 windows, check agrees, 32 s
+ltafdb/65: 3035 windows, check agrees, 48 s
+ltafdb/68: 5791 windows, check agrees, 142 s
+ltafdb/69: 4508 windows, check agrees, 89 s
+ltafdb/70: 4076 windows, check agrees, 74 s
+ltafdb/71: 3981 windows, check agrees, 67 s
+ltafdb/72: 4507 windows, check agrees, 87 s
+ltafdb/74: 2922 windows, check agrees, 50 s
+ltafdb/75: 3998 windows, check agrees, 73 s
+records found 84, read 84, refused 0
+rule {"clean":"SV","m":5,"c":0.08,"h":0.74,"e":0.5} sha256 765d46ecbddcd14b86e4b23899492c33321337b3eb2683294bf422e07d5a9013
+new rule
+  ltafdb: sensitivity 89.1 % (139328 of 156441; 82 records; 84.5 to 92.9) · specificity 97.8 % (105987 of 108329; 51 records; 96.4 to 99.0)
+  class Z: possible-af 0 of 1
+  class F: possible-af 0 of 0
+  class L: possible-af 4 of 37
+  class H: possible-af 44 of 46
+shipped rule
+  ltafdb: sensitivity 52.9 % (82731 of 156441; 82 records; 48.1 to 57.3) · specificity 97.6 % (105708 of 108329; 51 records; 96.5 to 98.5)
+  class Z: possible-af 0 of 1
+  class F: possible-af 0 of 0
+  class L: possible-af 0 of 37
+  class H: possible-af 39 of 46
+new rule
+  ltafdb, null share only: sensitivity 95.9 % (1900 of 1982; 13 records; 74.4 to 99.9) · specificity 92.9 % (4781 of 5146; 15 records; 89.6 to 99.0)
+windows by class, usable beats by type
+┌─────────┬─────────┬────────┬─────────┬───────────┬───────────┬─────────┬────────┬───────┬────────┐
+│ (index) │ windows │ scored │ flagged │ nullShare │ noFeature │ N       │ S      │ V     │ U      │
+├─────────┼─────────┼────────┼─────────┼───────────┼───────────┼─────────┼────────┼───────┼────────┤
+│ unknown │ 4732    │ 3065   │ 1363    │ 3         │ 88        │ 84488   │ 7953   │ 1430  │ 2349   │
+│ nonAF   │ 115596  │ 108329 │ 2342    │ 5146      │ 3807      │ 2946163 │ 141561 │ 18016 │ 299775 │
+│ mixed   │ 7155    │ 7007   │ 3073    │ 79        │ 319       │ 161912  │ 40464  │ 3809  │ 11274  │
+│ AF      │ 159147  │ 156441 │ 139328  │ 1982      │ 1920      │ 3928284 │ 839044 │ 34095 │ 138863 │
+└─────────┴─────────┴────────┴─────────┴───────────┴───────────┴─────────┴────────┴───────┴────────┘
+B1: 89.1, lower limit 84.5: met
+B2: 97.8, lower limit 96.4: met
+B3: 95.7, lower limit —: met
+B4: 36.2, lower limit 31.9: met
+STATUS PASS
+EXIT=0
