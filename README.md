@@ -194,7 +194,7 @@ A regular heart with deep breathing. Less is better:
 
 | path | content |
 |---|---|
-| `screen.mjs` | version 0.2 on one file |
+| `screen.mjs` | version 0.3 on one file |
 | `engine3.mjs` | the engine: the port of `tenhz-af` v2.2 |
 | `third-party/tenhz-af/` | the numbers and the licence of the original, with no change |
 | `run.mjs`, `busit2.mjs`, `rule-2.json`, `vendor/` | version 0.1, with no change. `screen.mjs` takes its file readers from here |
@@ -202,7 +202,7 @@ A regular heart with deep breathing. Less is better:
 | `pre-statements/` | the plans, the notes and the results, with their time stamps |
 | `blind-read-0.2/` | the programs of the two reads of version 0.2 |
 | `blind-read/`, `false-alarm/`, `fit-logs/`, `explore/` | the studies of version 0.1 |
-| `tests/` | the comparison with the original, the tables of the weak points, and a test of the old features |
+| `tests/` | the comparison with the original, the numbers of version 0.3, the tables of the weak points, and a test of the old features |
 | `FROZEN.sha256` | the SHA-256 of each file that must not change |
 
 No ECG signal and no annotation file is here. [`ATTRIBUTION.md`](ATTRIBUTION.md) names the sources.

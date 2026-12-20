@@ -35,7 +35,7 @@ references:
     repository-code: "https://github.com/titusnkumara/tenhz-af"
     license: MIT
     year: 2026
-    notes: "The engine of version 0.2."
+    notes: "The engine of versions 0.2 and 0.3."
   - type: data
     title: "Paroxysmal Atrial Fibrillation Events Detection from Dynamic ECG Recordings: The 4th China Physiological Signal Challenge 2021"
     authors:

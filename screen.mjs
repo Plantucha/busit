@@ -29,7 +29,7 @@ const FROZEN = {
   'guard_titen.csv': '88cc40e53c8cb8aae5e3f8d116431cb2bab22baa9d8d7dc7f45422e5a3ab99cf'
 };
 const CUT = 0.3; // the record cut, as a share of the analysed time, with no rounding before it
-const EPISODE = 5; // windows of 64 beats in a row: 320 beats, about 4 to 5 minutes
+const EPISODE = 5; // windows of 64 beats in a row: 320 beats, 2.1 minutes at 150 beats per minute and 5.3 minutes at 60
 const ABSENT = { 16: -32768, 212: -2048 }; // the WFDB code for an absent sample
 const LOST = 60; // seconds with no beats that give a warning. Under 95 % of the signal also gives one
 const GAP = 60 / 20; // seconds: a longer time between two beats counts as signal with no beats
