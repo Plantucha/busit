@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { detect, burden, BEATS } from './engine3.mjs';
 import { parseMicrovolts, looksLikeMillivolts } from './run.mjs';
-import { mulberry32, toMicrovolts } from './vendor/tools/af-screen-rhythm-study.mjs';
+import { mulberry32 } from './vendor/tools/af-screen-rhythm-study.mjs';
 import { parseHea, readDat } from './vendor/tools/ecg-physionet-differential.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -28,6 +28,7 @@ const FROZEN = {
 };
 const CUT = 0.3; // the record cut, as a share of the analysed time, with no rounding before it
 const ABSENT = { 16: -32768, 212: -2048 }; // the WFDB code for an absent sample
+const LONGEST = (BEATS * 60) / 20; // seconds: the engine never marks a window that is longer, at 20 beats per minute
 const MIN_FS = 100; // the lowest rate with a margin over the pass bands of the engine
 const NOTE = 'The decision is a screen of one ECG lead. It is not a diagnosis.';
 
@@ -46,9 +47,23 @@ export function longestStretch(raw, absent) {
   return best;
 }
 
+/** Pure: gain, zero and unit of one signal, from its line in the header. The vendored reader drops the unit
+ * and an exponent. An absent unit is mV, and a gain of 0 is 200 for each mV: the WFDB rules. */
+export function scaleOf(text, signal) {
+  const line = String(text).split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))[signal],
+    f = (line ?? '').split(/\s+/),
+    m = /^([+-]?[0-9.]+(?:e[+-]?\d+)?)(?:\(([+-]?\d+)\))?(?:\/(\S+))?$/i.exec(f[2] ?? '200');
+  if (!m || !Number.isFinite(Number(m[1]))) throw new Error('the gain "' + f[2] + '" is not readable');
+  const uv = /^mv$/i.test(m[3] ?? 'mV') ? 1000 : /^uv$/i.test(m[3]) ? 1 : null;
+  if (uv === null) throw new Error('the unit "' + m[3] + '" is not mV or uV');
+  const zero = Number(m[2] ?? f[4] ?? 0);
+  return { uvPerStep: uv / (Number(m[1]) || 200), zero: Number.isFinite(zero) ? zero : 0 };
+}
+
 /** One signal of a WFDB record. An absent sample ends a stretch, and only the longest stretch goes on. */
 export function readWfdb(path, signal) {
-  const head = parseHea(readFileSync(path, 'utf8')),
+  const text = readFileSync(path, 'utf8'),
+    head = parseHea(text),
     s0 = head.signals[signal - 1];
   if (!s0) throw new Error('the record has no signal ' + signal);
   if (new Set(head.signals.map((s) => s.file + ' ' + s.format)).size > 1) throw new Error('the signals are in more than one file or format');
@@ -56,7 +71,9 @@ export function readWfdb(path, signal) {
   if (!existsSync(dat)) throw new Error('no signal file ' + s0.file);
   const raw = readDat(readFileSync(dat), head.nsig, s0.format)[signal - 1],
     [a, b] = longestStretch(raw, ABSENT[s0.format]);
-  return { int16: toMicrovolts(raw.slice(a, b), s0, b - a), fs: head.fs, samples: raw.length };
+  const { uvPerStep, zero } = scaleOf(text, signal),
+    int16 = Int16Array.from({ length: b - a }, (_, i) => Math.max(-32768, Math.min(32767, Math.round((raw[a + i] - zero) * uvPerStep))));
+  return { int16, fs: head.fs, samples: raw.length, name: s0.desc };
 }
 
 /** The rule on one recording, in whole microvolts. The share is null when no window has an answer. */
@@ -67,7 +84,13 @@ export function screen(int16, fs, samples = int16.length) {
   const hours = (n) => +(n / fs / 3600).toFixed(2),
     { beats, windows } = detect(Float64Array.from(int16, (v) => v / 1000), fs),
     share = windows.length ? burden(windows) : null,
-    flagged = windows.filter((w) => w.af).length;
+    flagged = windows.filter((w) => w.af).length,
+    long = windows.filter((w) => w.t1 - w.t0 > LONGEST),
+    warnings = [];
+  if (int16.length < samples)
+    warnings.push(`the signal has absent samples. Only the longest part is in the answer: ${((100 * int16.length) / samples).toFixed(1)} % of the record`);
+  if (long.length)
+    warnings.push(`${long.length} of ${windows.length} windows have a long stretch with no beats. Their ${(long.reduce((s, w) => s + w.t1 - w.t0, 0) / 3600).toFixed(2)} hours count as time with no fibrillation`);
   return {
     verdict: verdictOf(share),
     flaggedPct: share === null ? null : +(100 * share).toFixed(1),
@@ -76,7 +99,8 @@ export function screen(int16, fs, samples = int16.length) {
     beats: beats.length,
     hours: hours(samples),
     hoursRead: hours(int16.length),
-    why: share === null ? `no window of ${BEATS} beats is in the signal` : null
+    why: share === null ? `no window of ${BEATS} beats is in the signal` : null,
+    warnings
   };
 }
 
@@ -136,6 +160,19 @@ function selftest() {
   ok('an empty signal reads insufficient', screen(new Int16Array(0), fs).verdict === 'insufficient');
   ok('a sampling rate under 100 Hz is an error', throws(() => screen(new Int16Array(10), 50)) && throws(() => screen(new Int16Array(10), 0)) && throws(() => screen(new Int16Array(10), NaN)));
   ok('a word or an empty line is an error', throws(() => parseMicrovolts('1\nNaN\n')) && throws(() => parseMicrovolts('1\n\n3\n')));
+  const scale = (g) => scaleOf('r 1 250 9\nr.dat 16 ' + g + ' 16 7 0 0 0 II', 1);
+  for (const g of ['1000/mV', '1/uV', '1e3/mV', '1.0e+03(7)/mV', '1000(7)', '1000']) ok('the gain ' + g + ' is 1 microvolt a step', Math.abs(scale(g).uvPerStep - 1) < 1e-12 && scale(g).zero === 7);
+  ok('a gain of 0 is 200 for each mV', scale('0').uvPerStep === 5);
+  ok('a number in parentheses is the zero', scale('200(-3)/mV').zero === -3);
+  ok('an unknown unit or an unreadable gain is an error', throws(() => scale('1000/V')) && throws(() => scale('abc')));
+  const part = screen(madeUp(evenRr, fs, true, rnd), fs, 1e6);
+  ok('a part of a record gives a warning', part.warnings.length === 1 && /absent/.test(part.warnings[0]) && !even.warnings.length);
+  const a = madeUp(wildRr, fs, false, rnd),
+    gap = new Int16Array(2 * a.length + fs * 3600);
+  gap.set(a);
+  gap.set(a, a.length + fs * 3600);
+  ok('a long stretch with no beats gives a warning', screen(gap, fs).warnings.some((w) => /no beats/.test(w)));
+  ok('a sample that is not a number stops the engine', throws(() => detect(new Float64Array(5000).fill(NaN), fs)));
   console.log(bad ? `${bad} of ${n} checks failed` : `${n} of ${n} checks pass`);
   return bad ? 1 : 0;
 }
@@ -163,10 +200,12 @@ function main(argv) {
     if (looksLikeMillivolts(input.int16)) console.error('screen.mjs: no sample is above 20 microvolts. The file must be in microvolts, not millivolts.');
   }
   const r = screen(input.int16, input.fs, input.samples);
-  if (o.json) console.log(JSON.stringify({ ...r, note: NOTE }));
+  if (o.json) console.log(JSON.stringify({ signal: input.name ?? null, ...r, note: NOTE }));
   else {
+    if (input.name) console.log(`signal: ${o.signal}, ${input.name}`);
     console.log('verdict: ' + r.verdict + (r.why ? ' (' + r.why + ')' : ''));
     if (r.flaggedPct !== null) console.log(`flagged: ${r.flagged} of ${r.scored} windows of ${BEATS} beats, ${r.flaggedPct.toFixed(1)} % of the analysed time`);
+    for (const w of r.warnings) console.log('WARNING: ' + w + '.');
     console.log(`beats: ${r.beats} · hours: ${r.hours} · hours read: ${r.hoursRead}`);
     console.log(NOTE);
     console.log('Not a medical device. A clear screen does not exclude atrial fibrillation.');

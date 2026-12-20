@@ -168,9 +168,9 @@ An outside reader found these points. `busit2.mjs` cannot change, and none of th
 
     git clone https://github.com/titusnkumara/tenhz-af
     git -C tenhz-af switch --detach 30b7651e
-    node tests/parity.mjs --tool tenhz-af --row blind-read-0.2/cpsc2021/tenhz/row.py --set afdb --set mitdb --set nsrdb
+    node tests/parity.mjs --tool tenhz-af --set afdb --set mitdb --set nsrdb
 
-`row.py` gives one signal to the original program. The files in `shim/` stand in for packages that its detector imports but does not need here.
+`tests/original.py` gives one signal to the original program. The files in `blind-read-0.2/cpsc2021/tenhz/shim/` stand in for packages that its detector imports but does not need here.
 
 **The two reads.** The folder `blind-read-0.2/` has the programs, and the plans in `pre-statements/` have their hashes. The programs check
 the hash of each file before they start. Their paths are those of the computer of the study, so change `PATHS` for your folders. After

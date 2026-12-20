@@ -17,6 +17,7 @@ annotation file of a set is in this repository. The figures and the window count
 | Autonomic Aging 1.0.0 | ODbL 1.0 | doi:10.13026/2hsy-t491 | false alarms, primary set |
 | Fantasia Database 1.0.0 | ODC-By 1.0 | doi:10.13026/C2RG61 | false alarms, second set |
 | BUT QDB 1.0.0 | CC BY 4.0 | doi:10.13026/kah4-0w24 | false alarms, long records |
+| MIT-BIH Noise Stress Test Database 1.0.0 (`nstdb`) | ODC-By 1.0 | doi:10.13026/C2HS3T | the author of `tenhz-af` used it for the noise estimate. Busit did not open it |
 | CPSC2021 1.0.0 | CC BY 4.0 | doi:10.13026/ksya-qw89 | the blind read of version 0.2 |
 | POPANE, studies 2 and 3 | CC BY 4.0 | doi:10.17605/OSF.IO/94BPX | false alarms, development count |
 

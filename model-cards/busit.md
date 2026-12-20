@@ -12,26 +12,29 @@ SPDX-License-Identifier: Apache-2.0
 | **Predicts** | For a window of 64 beats: fibrillation or not. For a record: `possible-af`, `no-af` or `insufficient` |
 | **Needs** | One ECG lead in microvolts, at 100 Hz or more |
 | **Engine** | `tenhz-af` v2.2 of Titus Jayarathna, commit `30b7651e`, as a JavaScript port |
-| **Settings from** | The MIT-BIH Arrhythmia Database, by the author of `tenhz-af`, who selected the features with other sets in view. Busit fitted nothing |
+| **Settings from** | The MIT-BIH Arrhythmia Database, with the noise of the MIT-BIH Noise Stress Test Database, by the author of `tenhz-af`, who selected the features with other sets in view. Busit fitted nothing |
 | **Record cut** | 30 % of the analysed time, with no rounding before the cut. It is the cut of Busit 0.1 |
 | **Tested on** | CPSC2021 1.0.0, 105 patients, one read. Half B of Autonomic Aging 1.0.0, 560 people, one read |
 | **Files** | `screen.mjs`, `engine3.mjs`, `third-party/tenhz-af/` |
 
 ## Limits
 
-1. **The tested program was the original in Python.** The port came after the reads. It gave the same windows on each open set that we
+1. **The tested program was the original in Python.** The port, its file reader and its choice of a lead came after the reads. The port gave the same beats and windows on each open set that we
    compared, and the [README](../README.md#is-the-port-the-same-as-the-original) has the counts.
-2. **It can miss slow fibrillation with almost even beats.** On made-up ECG at 75 beats per minute with a spread of 0.12, it read
-   `possible-af` for 2 of 20 records.
+2. **It can miss slow fibrillation with almost even beats and no visible small waves.** On made-up ECG at 75 beats per minute with a spread
+   of 0.12 and a flat line between the beats, it read `possible-af` for 2 of 20 records. With small waves it was 20 of 20.
 3. **A very large breathing swing can give a false alarm.** On made-up ECG at 90 beats per minute with a swing of 300 ms, it read
    `possible-af` for 18 of 20 records.
-4. **It does make false marks.** In CPSC2021 it marked 402 of 17,052 windows in patients without fibrillation. No patient reached 30 %.
+4. **It does make false marks.** In CPSC2021 it marked 402 of 17,052 windows in patients without fibrillation and flutter. No patient reached 30 %.
 5. **The sensitivity says nothing about short episodes.** 11 of the 53 fibrillation patients had too little fibrillation for the gate.
 6. **It does not find the edges of an episode.** A window has 64 beats, and the engine smooths over neighbour windows.
 7. **Flutter has no answer.** The read had 13 flutter windows, and the engine marked 11 of them.
 8. **The people of the false-alarm read were mostly young and at rest.** 35 of the 560 were 60 years or older. A worn strap, motion and a
    whole night have no test.
 9. **Half B was held out, not fully blind.** An earlier study had read the same people with the old rule.
+10. **Gaps can change the answer.** The tool reads the longest part with no absent sample, and a long stretch with no beats counts as time
+    with no fibrillation. It prints a warning for each.
+11. **The lead matters.** On half A, 9 of 560 answers differ between signal 1 and the lead of the read.
 
 ## Figures
 

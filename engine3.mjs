@@ -6,7 +6,7 @@
  * The method, the beat detector TiTen and all fitted numbers are the work of Titus Jayarathna
  * (github.com repository tenhz-af, commit 30b7651e), under the MIT licence in third-party/tenhz-af/LICENSE.
  * This port changes no number. It reads them from third-party/tenhz-af/model.json and guard_titen.csv.
- * tests/parity.mjs compares the port with the original, beat by beat and window by window.
+ * tests/parity.mjs compares the port with the original: each beat and each window.
  *
  * The path: band-pass at the native rate → the minimum and maximum of each 0.2 s block → the beats →
  * one decision for each 64 beats. It is a formula: two small logistic sums, a noise weight and a
@@ -602,6 +602,7 @@ function viterbi(q) {
 /** One decision for each 64 beats of one signal in millivolts: { beats, windows: [{ af, t0, t1 }] }. */
 export function detect(mv, fs) {
   if (!(fs > 2 * TITEN.band[1])) throw new Error('the sampling rate must be above 64 Hz');
+  if (mv.some((v) => !Number.isFinite(v))) throw new Error('a sample is not a number');
   const { beats, si, sv } = beatsAndStream(mv, fs),
     nw = beats.length > BEATS ? Math.floor((beats.length - 1) / BEATS) : 0,
     W = [];

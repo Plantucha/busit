@@ -9,8 +9,8 @@ SPDX-License-Identifier: Apache-2.0
 
 **Version 0.2 has a new engine: the open method `tenhz-af` of Titus Jayarathna, written again in JavaScript.**
 
-**It found 96.9 % of the fibrillation in a set that it had not seen.
-It gave a false alarm for 2 of 560 people without known fibrillation.**
+**In one blind read, the original program found 96.9 % of the fibrillation windows, as a mean over 42 patients.
+In one held-out read, it gave a false alarm for 2 of 560 people without known fibrillation.**
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25418381.svg)](https://doi.org/10.5281/zenodo.25418381)
 
@@ -44,13 +44,14 @@ the tool reads the longest stretch without one. It prints how many hours it read
 
 It is a formula with published numbers. It is not a neural network.
 
-1. It finds the beats with the detector TiTen, on a signal of 10 pairs of numbers a second.
+1. It finds the beats with the detector TiTen, on a signal of 10 numbers a second. Each 0.2 s gives its minimum and its maximum.
 2. It takes windows of 64 beats and measures five things on the beat intervals.
 3. It also measures how constant the time before each beat is. A normal heart has a P wave there, and fibrillation has none.
 4. It gives less weight to the timing when the signal is noisy.
 5. It smooths the decisions of neighbour windows.
 
-The author of `tenhz-af` fitted its numbers on the MIT-BIH Arrhythmia Database only. The author selected the features and some
+The author of `tenhz-af` fitted its numbers on the MIT-BIH Arrhythmia Database. The noise estimate also used
+the added noise of the MIT-BIH Noise Stress Test Database. The author selected the features and some
 settings with other sets in view, as `model.json` says. Busit changes none of them. The [model card](model-cards/busit.md) has the details.
 
 ## Version 0.1 and version 0.2
@@ -72,13 +73,15 @@ Each read had a stamped plan. A session that did not write the plan ran it one t
 
 | read | gate | result | met |
 |---|---|---|---|
-| CPSC2021, 42 patients with fibrillation | mean share found, lower limit 80 % | 96.94 %, lower limit 92.13 % | yes |
+| CPSC2021, 42 of the 53 patients with fibrillation | mean share found, lower limit 80 % | 96.94 %, lower limit 92.13 % | yes |
 | CPSC2021, 51 patients without fibrillation or flutter | alarms, upper limit 15 % | 0 of 51, upper limit 5.70 % | yes |
 | Autonomic Aging, half B, 560 people | alarms, upper limit 2 % | 2 of 560, upper limit 1.12 % | yes |
 | Autonomic Aging, half B, 560 people | no verdict, 10 % or less | 6 of 560 | yes |
 
 - **Half B was held out, not fully blind.** The false-alarm study of version 0.1 had read the same people.
-- **The reads used the original Python program.** The JavaScript port came after them. [`tests/parity.mjs`](tests/parity.mjs) compares
+- **11 of the 53 patients with fibrillation are in no sensitivity figure.** They had too little fibrillation for it.
+- **The reads used the original Python program.** They did not test `screen.mjs`, its file reader or its choice of a lead. The JavaScript port
+  came after them. [`tests/parity.mjs`](tests/parity.mjs) compares
   the two on open sets, and the next section has the result.
 
 The texts: blind read [plan](pre-statements/2026-12-19-busit-3-blind-read.md), [note](pre-statements/2026-12-19-busit-3-blind-read.note-1.md),
@@ -87,16 +90,18 @@ The texts: blind read [plan](pre-statements/2026-12-19-busit-3-blind-read.md), [
 
 ## Is the port the same as the original?
 
-Yes, on each window that we compared. Both programs read the same signal, and each window must have the same decision and the same
-times. The times can differ by 0.6 ms, because the original prints them in whole milliseconds.
+Yes, on each window that we compared. Both programs read the same signal, and each beat and each window must be equal.
 
-| open set | records | windows | windows that differ |
-|---|---|---|---|
-| `mitdb` | 48 | 1,682 | 0 |
-| `afdb` | 23 | 17,237 | 0 |
-| `nsrdb` | 18 | 27,135 | 0 |
-| Autonomic Aging, half A | 560 | 10,542 | 0 |
-| all | 649 | 56,596 | **0** |
+| open set, signal 1 | records | beats | windows | beats or windows that differ |
+|---|---|---|---|---|
+| `mitdb` | 48 | 109,168 | 1,682 | 0 |
+| `afdb` | 23 | 1,103,971 | 17,237 | 0 |
+| `nsrdb` | 18 | 1,737,334 | 27,135 | 0 |
+| Autonomic Aging, half A | 560 | 681,974 | 10,383 | 0 |
+| all | 649 | 3,632,447 | 56,437 | **0** |
+
+A second session of the assistant made its own comparison and found the same. It also tried 1,077 made-up records with damage or an odd
+rate. Windows differed in 33 of them, all with a flat or constant stretch or other damage. The port refuses a sample that is not a number, and the original continues.
 
 The port did not run on the two sets of the reads, because each plan permitted one read.
 
@@ -105,16 +110,18 @@ The port did not run on the two sets of the reads, because each plan permitted o
 **Made-up heartbeats** show where each version can fail. No person is in these tables, and the signal is clean. `node tests/made-up-limits.mjs`
 prints them in full, and `--old` prints those of version 0.1. Each cell has the records of 20 that read `possible-af`.
 
-Random intervals with no P wave, as in fibrillation. More is better:
+Random intervals with no P wave and with small irregular waves between the beats, as in fibrillation. More is better:
 
 | beats per minute | spread | 0.1 | 0.2 |
 |---|---|---|---|
-| 75 | 0.12 | 20 | **2** |
-| 75 | 0.16 | 20 | 19 |
-| 100 | 0.12 | 17 | 20 |
-| 120 | 0.12 | 3 | 20 |
+| 75 | 0.12 | 20 | 20 |
+| 100 | 0.12 | 16 | 20 |
+| 120 | 0.12 | 2 | 20 |
 | 150 | 0.12 | 0 | 20 |
-| 150 | 0.20 | 15 | 20 |
+| 150 | 0.20 | 13 | 20 |
+
+The small waves matter. With a flat line between the beats, version 0.2 sees a steady wave where none is, and it finds only 2 of 20
+records at 75 beats per minute with the spread 0.12. A real recording with no visible waves can do the same.
 
 A regular heart with deep breathing. Less is better:
 
@@ -126,9 +133,14 @@ A regular heart with deep breathing. Less is better:
 | 90 | 240 ms | 20 | 0 |
 | 90 | 300 ms | 19 | **18** |
 
-- **Version 0.2 can miss slow fibrillation with almost even beats.** Version 0.1 found those records. This is the one point where the new
-  engine is worse.
+- **Slow fibrillation with almost even beats has little evidence.** In `afdb` and `mitdb`, 867 windows have fibrillation under 80 beats per
+  minute. Only 4 of them have a spread under 0.14, and version 0.2 found 3.
 - **A very large breathing swing at 90 beats per minute still gives a false alarm.**
+- **The lead matters.** The false-alarm read used the second ECG signal at 250 Hz. `screen.mjs` takes signal 1 at its own rate. On half A, 9 of 560
+  answers differ between the two. The alarms are 3 on the path of the read, and 2 on the default path.
+- **An absent sample can remove a large part of a record.** The tool reads only the longest part with no absent sample, as in the read of
+  CPSC2021. It prints a warning.
+- **A long stretch with no beats counts as time with no fibrillation.** It can hide an alarm. The tool prints a warning.
 - **A record with little fibrillation reads `no-af`.** The cut is 30 % of the time.
 - **Flutter has no answer.** The blind read had 13 windows of it.
 - **No set comes from a chest strap,** and no set is a whole night of a healthy person at home.
