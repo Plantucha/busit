@@ -9,6 +9,8 @@ SPDX-License-Identifier: Apache-2.0
 
 **Version 0.2 has a new engine: the open method `tenhz-af` of Titus Jayarathna, written again in JavaScript.**
 
+**Version 0.3 keeps that engine. It adds an answer for short episodes, and it refuses a signal with too few beats.**
+
 **In one blind read, the original program found 96.9 % of the fibrillation windows, as a mean over 42 patients.
 In one held-out read, it gave a false alarm for 2 of 560 people without known fibrillation.**
 
@@ -29,13 +31,14 @@ Node.js 22 or newer, with no package to install:
     node screen.mjs record.hea            # a WFDB record, format 212 or 16
     node screen.mjs signal.txt --fs 250   # one sample a line, in microvolts
 
-`--signal N` selects a different signal of a WFDB record, and `--json` prints one line of JSON. The answer is one of three:
+`--signal N` selects a different signal of a WFDB record, and `--json` prints one line of JSON. The answer is one of four:
 
 | answer | meaning |
 |---|---|
 | `possible-af` | 30 % or more of the analysed time has the fibrillation mark |
-| `no-af` | less than 30 % has it. Short episodes can still be there, and the tool prints their share |
-| `insufficient` | the signal has no window of 64 beats, so there is no share |
+| `short-episode` | less than 30 % has it, but 5 or more marked windows come one after the other. The tool prints the start and the length of each episode |
+| `no-af` | less than 30 % has it, and no episode has 5 windows. Shorter episodes can still be there, and the tool prints the share |
+| `insufficient` | the signal has no window of 64 beats, or beats are in less than half of it and the tool found no fibrillation |
 
 The tool needs no annotation file. A line of a text file that is not a number stops the tool. In a WFDB record with absent samples,
 the tool reads the longest stretch without one. It prints how many hours it read.
@@ -66,6 +69,27 @@ The two blind reads used different sets, so their difference is no measure of th
 helped to select the rule of 0.1. The author of `tenhz-af` reports results on it, and we looked at it before we chose this engine.
 
 The old rule is still here, with no change: `run.mjs`, its [README](README-0.1.md) and its [model card](model-cards/busit-0.1.md).
+
+## What version 0.3 adds
+
+No blind read has tested these two rules. Their numbers come from the open sets on which we selected them.
+
+**Short episodes.** Five windows are 320 beats, about 4 to 5 minutes.
+
+| open records, signal 1 | `short-episode` |
+|---|---|
+| 13 records of `afdb` and `mitdb` with fibrillation or flutter in the labels, and under the 30 % cut | 9 |
+| 611 records of `mitdb`, `nsrdb` and half A with no such label, about 624 hours | 0 |
+
+In the 4 other records, the longest labelled episode has 154 seconds or less. With 4 windows, the tool found 11 of the 13, with 1 false
+answer. We selected 5 for that reason. In the parts of the labelled records without
+fibrillation, a false run of 5 windows came 0.78 times in 100 hours.
+
+**Too few beats.** Record `07162` of `afdb` has fibrillation for its whole 10 hours. Its signal 1 is very small, and the engine found beats in
+only 2.9 % of it. Version 0.2 read `no-af` there, which is false comfort. Version 0.3 reads `insufficient` and tells you to try another
+signal.
+
+On signal 2, each of the 626 windows has the mark. In the open sets, this rule changed two answers: `07162` and one person of half A.
 
 ## The two reads of version 0.2
 
@@ -140,8 +164,12 @@ A regular heart with deep breathing. Less is better:
   answers differ between the two. The alarms are 3 on the path of the read, and 2 on the default path.
 - **An absent sample can remove a large part of a record.** The tool reads only the longest part with no absent sample, as in the read of
   CPSC2021. It prints a warning.
-- **A long stretch with no beats counts as time with no fibrillation.** It can hide an alarm. The tool prints a warning.
-- **A record with little fibrillation reads `no-af`.** The cut is 30 % of the time.
+- **A long stretch with no beats counts as time with no fibrillation.** It can hide an alarm. The tool prints a warning, and it reads
+  `insufficient` only when beats are in less than half of the signal.
+- **The figure of 95.6 % in `afdb` counts only the windows that the engine made.** In signal 1 of `07162` it made 24 windows in 10 hours, so
+  almost all of that fibrillation is outside the figure.
+- **A very small signal gets no amplification.** On made-up noise, amplification gave false alarms.
+- **A record with only episodes under 5 windows reads `no-af`.** Of the 13 open records with little fibrillation or flutter, the tool missed 4.
 - **Flutter has no answer.** The blind read had 13 windows of it.
 - **No set comes from a chest strap,** and no set is a whole night of a healthy person at home.
 - **One author made Busit,** with sessions of one AI assistant. No second group has repeated it.

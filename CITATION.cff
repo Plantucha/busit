@@ -4,7 +4,7 @@ cff-version: 1.2.0
 message: "If you use this rule or its figures, cite this repository and the ECG sets in ATTRIBUTION.md."
 title: "Busit: a screen for atrial fibrillation from one ECG lead"
 abstract: >-
-  A screen for atrial fibrillation from one ECG lead. Version 0.2 is a JavaScript port of the open
+  A screen for atrial fibrillation from one ECG lead. Version 0.3 is a JavaScript port of the open
   method tenhz-af v2.2 by Titus Jayarathna. The original had two reads with stamped plans: a blind
   read of sensitivity on CPSC2021, and a held-out read of false alarms on Autonomic Aging. The old
   rule of version 0.1 is still here. Code and texts are under Apache-2.0. Not a medical device.
@@ -13,7 +13,7 @@ authors:
   - family-names: Planicka
     given-names: Michal
     orcid: "https://orcid.org/0009-0008-3501-3596"
-version: 0.2.0
+version: 0.3.0
 date-released: "2026-12-20"
 doi: 10.5281/zenodo.25418381
 repository-code: "https://github.com/Plantucha/busit"

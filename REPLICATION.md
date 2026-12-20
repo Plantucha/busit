@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 # Repeat the study
 
-Steps 1 to 9 are for version 0.1. [Step 10](#10-version-02) is for version 0.2.
+Steps 1 to 9 are for version 0.1. [Step 10](#10-versions-02-and-03) is for versions 0.2 and 0.3.
 
 One author made this study, with sessions of one AI assistant. The time stamps show when each text existed. They cannot
 show that the read was honest. Only a second group can show that, and no group has done it yet.
@@ -159,7 +159,9 @@ An outside reader found these points. `busit2.mjs` cannot change, and none of th
 - An import of `busit2.mjs` alone uses the divisor n-1 for the spread. The spread is then about 2 % too high. Each command of the tool
   selects n first, and so does `run.mjs`.
 
-## 10. Version 0.2
+## 10. Versions 0.2 and 0.3
+
+The engine and its two reads are the same for both versions.
 
     npm test
     node tests/made-up-limits.mjs

@@ -1,14 +1,16 @@
 // Copyright 2026 Michal Planicka
 // SPDX-License-Identifier: Apache-2.0
 /*
- * screen.mjs — Busit 0.2 on one recording.
+ * screen.mjs — Busit 0.3 on one recording.
  *
  *   node screen.mjs <record.hea> [--signal N] [--json]     a WFDB record, format 212 or 16
  *   node screen.mjs <file.txt> --fs HZ [--json]            one sample a line, in microvolts
  *   node screen.mjs --selftest                             made-up input only
  *
  * The decision of each window comes from engine3.mjs, a port of tenhz-af v2.2. The record cut is 30 % of
- * the analysed time. The file run.mjs has the old rule.
+ * the analysed time. Under that cut, 5 or more marked windows in a row read short-episode. The engine and
+ * the 30 % cut are those of version 0.2. If beats are in less than half of the signal, a clear answer is not
+ * possible, and the verdict is insufficient. The file run.mjs has the old rule.
  *
  * Not a medical device. A clear screen does not exclude atrial fibrillation.
  */
@@ -27,13 +29,34 @@ const FROZEN = {
   'guard_titen.csv': '88cc40e53c8cb8aae5e3f8d116431cb2bab22baa9d8d7dc7f45422e5a3ab99cf'
 };
 const CUT = 0.3; // the record cut, as a share of the analysed time, with no rounding before it
+const EPISODE = 5; // windows of 64 beats in a row: 320 beats, about 4 to 5 minutes
 const ABSENT = { 16: -32768, 212: -2048 }; // the WFDB code for an absent sample
 const LONGEST = (BEATS * 60) / 20; // seconds: the engine never marks a window that is longer, at 20 beats per minute
+const GAP = 60 / 20; // seconds: a longer time between two beats counts as signal with no beats
+const ENOUGH = 0.5; // the part of the signal that must have beats, before the tool says no-af
 const MIN_FS = 100; // the lowest rate with a margin over the pass bands of the engine
 const NOTE = 'The decision is a screen of one ECG lead. It is not a diagnosis.';
 
-/** Pure: the record verdict from the share of the analysed time. */
-export const verdictOf = (share) => (share === null ? 'insufficient' : share >= CUT ? 'possible-af' : 'no-af');
+/** Pure: the record verdict from the share of the analysed time and the count of episodes. */
+export const verdictOf = (share, episodes = 0) => (share === null ? 'insufficient' : share >= CUT ? 'possible-af' : episodes ? 'short-episode' : 'no-af');
+
+/** Pure: the part of the signal that has beats. `beats` are in seconds. */
+export const beatCover = (beats, sec) => beats.reduce((s, b, i) => s + (i && b - beats[i - 1] <= GAP ? b - beats[i - 1] : 0), 0) / sec;
+
+/** Pure: each run of 5 or more marked windows, with its start and its length. */
+export function episodesOf(windows) {
+  const runs = [];
+  let run = null;
+  for (const w of windows) {
+    if (!w.af) run = null;
+    else {
+      if (!run) runs.push((run = { t0: w.t0, t1: w.t1, windows: 0 }));
+      run.t1 = w.t1;
+      run.windows++;
+    }
+  }
+  return runs.filter((r) => r.windows >= EPISODE).map((r) => ({ startSec: Math.round(r.t0), minutes: +((r.t1 - r.t0) / 60).toFixed(1), windows: r.windows }));
+}
 
 /** Pure: the longest stretch with no absent sample, as [start, end). */
 export function longestStretch(raw, absent) {
@@ -85,21 +108,32 @@ export function screen(int16, fs, samples = int16.length) {
     { beats, windows } = detect(Float64Array.from(int16, (v) => v / 1000), fs),
     share = windows.length ? burden(windows) : null,
     flagged = windows.filter((w) => w.af).length,
+    episodes = episodesOf(windows),
     long = windows.filter((w) => w.t1 - w.t0 > LONGEST),
+    cover = windows.length ? beatCover(beats.map((b) => b / fs), int16.length / fs) : null,
+    found = verdictOf(share, episodes.length),
+    few = found === 'no-af' && cover < ENOUGH,
     warnings = [];
   if (int16.length < samples)
     warnings.push(`the signal has absent samples. Only the longest part is in the answer: ${((100 * int16.length) / samples).toFixed(1)} % of the record`);
   if (long.length)
     warnings.push(`${long.length} of ${windows.length} windows have a long stretch with no beats. Their ${(long.reduce((s, w) => s + w.t1 - w.t0, 0) / 3600).toFixed(2)} hours count as time with no fibrillation`);
   return {
-    verdict: verdictOf(share),
+    verdict: few ? 'insufficient' : found,
     flaggedPct: share === null ? null : +(100 * share).toFixed(1),
     flagged,
     scored: windows.length,
+    episodes,
     beats: beats.length,
     hours: hours(samples),
     hoursRead: hours(int16.length),
-    why: share === null ? `no window of ${BEATS} beats is in the signal` : null,
+    beatCoverPct: cover === null ? null : +(100 * cover).toFixed(1),
+    why:
+      share === null
+        ? `no window of ${BEATS} beats is in the signal`
+        : few
+          ? `beats are in only ${(100 * cover).toFixed(1)} % of the signal. The signal is possibly too small or too poor. Try another signal of the record`
+          : null,
     warnings
   };
 }
@@ -121,6 +155,19 @@ export function madeUp(rrMs, fs, pWave, rnd) {
     t += rr / 1000;
   }
   return Int16Array.from(x, (v) => Math.round(v + (rnd() - 0.5) * 20));
+}
+
+/** An even rhythm with P waves, 600 random beats with none, then the even rhythm again. */
+function madeUpMix(fs, rnd) {
+  const even = () => madeUp(Array.from({ length: 1500 }, () => 850 + 20 * rnd()), fs, true, rnd),
+    parts = [even(), madeUp(Array.from({ length: 600 }, () => 600 + 600 * rnd()), fs, false, rnd), even()],
+    x = new Int16Array(parts.reduce((s, p) => s + p.length, 0));
+  let at = 0;
+  for (const p of parts) {
+    x.set(p, at);
+    at += p.length;
+  }
+  return x;
 }
 
 function selftest() {
@@ -151,6 +198,11 @@ function selftest() {
   ok('random beats read possible-af: ' + JSON.stringify(wild), wild.verdict === 'possible-af' && wild.flaggedPct > 90);
   ok('the beat count agrees with the made-up ECG', Math.abs(even.beats - 700) <= 7 && Math.abs(wild.beats - 700) <= 14);
   for (const [share, v] of [[0.3, 'possible-af'], [0.29999, 'no-af'], [0, 'no-af'], [null, 'insufficient']]) ok('a share of ' + share + ' reads ' + v, verdictOf(share) === v);
+  ok('an episode under the cut reads short-episode, and one over it reads possible-af', verdictOf(0.1, 1) === 'short-episode' && verdictOf(0.3, 1) === 'possible-af' && verdictOf(null, 0) === 'insufficient');
+  const run = (k) => episodesOf([0, ...Array(k).fill(1), 0].map((af, i) => ({ af: af === 1, t0: 60 * i, t1: 60 * i + 60 })));
+  ok('4 windows in a row are no episode, and 5 are one', run(4).length === 0 && JSON.stringify(run(5)) === '[{"startSec":60,"minutes":5,"windows":5}]');
+  const both = screen(madeUpMix(fs, rnd), fs);
+  ok('a short episode in a long even record: ' + JSON.stringify(both), both.verdict === 'short-episode' && both.episodes.length === 1 && Math.abs(both.episodes[0].minutes - 9) < 2.5 && both.flaggedPct < 30);
   const flat = screen(new Int16Array(fs * 60), fs);
   ok('a flat line reads insufficient, with a null share and a reason: ' + JSON.stringify(flat), flat.verdict === 'insufficient' && flat.flaggedPct === null && !!flat.why);
   const short = screen(madeUp(evenRr.slice(0, 40), fs, true, rnd), fs);
@@ -172,10 +224,19 @@ function selftest() {
   gap.set(a);
   gap.set(a, a.length + fs * 3600);
   ok('a long stretch with no beats gives a warning', screen(gap, fs).warnings.some((w) => /no beats/.test(w)));
+  const tiny = screen(madeUp(wildRr, fs, false, rnd).map((v, i) => (i < 120 * fs ? v : v / 40)), fs);
+  ok('a signal with beats in a small part reads insufficient, not no-af: ' + JSON.stringify(tiny), tiny.verdict !== 'no-af');
+  ok('the beat cover counts no gap over 3 seconds', beatCover([1, 2, 3, 10, 11], 12) === 3 / 12 && beatCover([], 5) === 0);
+  const sparse = new Int16Array(even.beats * fs * 8);
+  sparse.set(madeUp(evenRr, fs, true, rnd));
+  const thin = screen(sparse, fs);
+  ok('even beats in a small part read insufficient, with a reason: ' + JSON.stringify(thin), thin.verdict === 'insufficient' && thin.beatCoverPct < 50 && /too small/.test(thin.why) && even.beatCoverPct > 95);
   ok('a sample that is not a number stops the engine', throws(() => detect(new Float64Array(5000).fill(NaN), fs)));
   console.log(bad ? `${bad} of ${n} checks failed` : `${n} of ${n} checks pass`);
   return bad ? 1 : 0;
 }
+
+const clock = (s) => [s / 3600, (s / 60) % 60, s % 60].map((v) => String(Math.floor(v)).padStart(2, '0')).join(':');
 
 function main(argv) {
   if (argv.length === 1 && argv[0] === '--selftest') return selftest();
@@ -205,6 +266,7 @@ function main(argv) {
     if (input.name) console.log(`signal: ${o.signal}, ${input.name}`);
     console.log('verdict: ' + r.verdict + (r.why ? ' (' + r.why + ')' : ''));
     if (r.flaggedPct !== null) console.log(`flagged: ${r.flagged} of ${r.scored} windows of ${BEATS} beats, ${r.flaggedPct.toFixed(1)} % of the analysed time`);
+    for (const e of r.episodes) console.log(`episode: from ${clock(e.startSec)} after the start of the part read, ${e.minutes} minutes`);
     for (const w of r.warnings) console.log('WARNING: ' + w + '.');
     console.log(`beats: ${r.beats} · hours: ${r.hours} · hours read: ${r.hoursRead}`);
     console.log(NOTE);
