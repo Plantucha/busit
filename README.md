@@ -182,6 +182,8 @@ A regular heart with deep breathing. Less is better:
   almost all of that fibrillation is outside the figure.
 - **Noise can look like fibrillation.** We added made-up bursts of noise, about one each second, to the first hour of the 18 healthy records of
   `nsrdb`. Then 5 read `possible-af` and 1 read `short-episode`. Bursts with no heartbeat at all read `possible-af` in 20 of 20 records.
+- **Strong noise can hide that a record is unreadable.** We added strong noise to healthy records, so that 40 % or more of the beats were
+  wrong. Of 1,391 such versions, 1,327 read `no-af` (95 %). **Do not trust a `no-af` from a very noisy record. Look at the signal first.**
 - **Frequent extra beats can give a false alarm.** The records 200 and 208 of `mitdb` have many extra beats and no fibrillation label. Both read
   `possible-af`.
 - **A very small signal gets no amplification.** On made-up noise, amplification gave false alarms.
