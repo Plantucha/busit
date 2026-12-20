@@ -27,17 +27,21 @@ SPDX-License-Identifier: Apache-2.0
 3. **A very large breathing swing can give a false alarm.** On made-up ECG at 90 beats per minute with a swing of 300 ms, it read
    `possible-af` for 18 of 20 records.
 4. **It does make false marks.** In CPSC2021 it marked 402 of 17,052 windows in patients without fibrillation and flutter. No patient reached 30 %.
-5. **The answer `short-episode` has no blind test.** On the open sets, it found 9 of 13 records with little fibrillation or flutter, and it gave
-   0 false answers in 611 records. We selected its length on those same records. The blind sensitivity says nothing about short episodes.
+5. **The answer `short-episode` has no blind test.** On the open sets, it found 9 of 13 records with little fibrillation or flutter, and it gave no
+   false `short-episode` in 618 records without such a label. We selected its length on those same records. With another start, 2 of 18 healthy people read
+   `short-episode`. The 2 of 560 of half B says nothing about this answer. The blind sensitivity says nothing about short episodes.
 6. **It does not find the edges of an episode.** A window has 64 beats, and the engine smooths over neighbour windows.
 7. **Flutter has no answer.** The read had 13 flutter windows, and the engine marked 11 of them.
 8. **The people of the false-alarm read were mostly young and at rest.** 35 of the 560 were 60 years or older. A worn strap, motion and a
    whole night have no test.
 9. **Half B was held out, not fully blind.** An earlier study had read the same people with the old rule.
 10. **Gaps can change the answer.** The tool reads the longest part with no absent sample, and a long stretch with no beats counts as time
-    with no fibrillation. It prints a warning for each. It reads `insufficient` only when beats are in less than half of the signal.
-11. **The lead matters.** On half A, 9 of 560 answers differ between signal 1 and the lead of the read. In record `07162` of `afdb`, signal 1 is too small for
+    with no fibrillation. It prints a warning for each, also when the record ends
+    without beats. It reads `insufficient` only when beats are in less than half of the signal.
+11. **The lead matters.** On half A, 11 of 560 answers of version 0.3 differ between signal 1 and the lead of the read. In record `07162` of `afdb`, signal 1 is too small for
     the beat finder, and signal 2 gives the right answer.
+12. **Noise and extra beats can give a false alarm.** Made-up bursts of noise on 18 healthy records gave 5 `possible-af` and 1 `short-episode`. Bursts with no
+    heartbeat read `possible-af` in 20 of 20 records. The records 200 and 208 of `mitdb` have many extra beats, and both read `possible-af`.
 
 ## Figures
 

@@ -31,7 +31,7 @@ const FROZEN = {
 const CUT = 0.3; // the record cut, as a share of the analysed time, with no rounding before it
 const EPISODE = 5; // windows of 64 beats in a row: 320 beats, about 4 to 5 minutes
 const ABSENT = { 16: -32768, 212: -2048 }; // the WFDB code for an absent sample
-const LONGEST = (BEATS * 60) / 20; // seconds: the engine never marks a window that is longer, at 20 beats per minute
+const LOST = 60; // seconds with no beats that give a warning. Under 95 % of the signal also gives one
 const GAP = 60 / 20; // seconds: a longer time between two beats counts as signal with no beats
 const ENOUGH = 0.5; // the part of the signal that must have beats, before the tool says no-af
 const MIN_FS = 100; // the lowest rate with a margin over the pass bands of the engine
@@ -109,15 +109,15 @@ export function screen(int16, fs, samples = int16.length) {
     share = windows.length ? burden(windows) : null,
     flagged = windows.filter((w) => w.af).length,
     episodes = episodesOf(windows),
-    long = windows.filter((w) => w.t1 - w.t0 > LONGEST),
     cover = windows.length ? beatCover(beats.map((b) => b / fs), int16.length / fs) : null,
+    lost = cover === null ? null : ((1 - cover) * int16.length) / fs, // seconds with no beats, also at the start and at the end
     found = verdictOf(share, episodes.length),
     few = found === 'no-af' && cover < ENOUGH,
     warnings = [];
   if (int16.length < samples)
     warnings.push(`the signal has absent samples. Only the longest part is in the answer: ${((100 * int16.length) / samples).toFixed(1)} % of the record`);
-  if (long.length)
-    warnings.push(`${long.length} of ${windows.length} windows have a long stretch with no beats. Their ${(long.reduce((s, w) => s + w.t1 - w.t0, 0) / 3600).toFixed(2)} hours count as time with no fibrillation`);
+  if (cover !== null && (lost > LOST || cover < 0.95))
+    warnings.push(`the tool found no beats in ${(lost / 60).toFixed(1)} minutes of the signal (${(100 * (1 - cover)).toFixed(1)} %). Fibrillation in that time gets no mark`);
   return {
     verdict: few ? 'insufficient' : found,
     flaggedPct: share === null ? null : +(100 * share).toFixed(1),
@@ -231,6 +231,9 @@ function selftest() {
   sparse.set(madeUp(evenRr, fs, true, rnd));
   const thin = screen(sparse, fs);
   ok('even beats in a small part read insufficient, with a reason: ' + JSON.stringify(thin), thin.verdict === 'insufficient' && thin.beatCoverPct < 50 && /too small/.test(thin.why) && even.beatCoverPct > 95);
+  const tail = new Int16Array(a.length + fs * 120);
+  tail.set(a);
+  ok('a record that ends with no beats gives a warning', screen(tail, fs).warnings.some((w) => /no beats in 2\.\d minutes/.test(w)) && !wild.warnings.length);
   ok('a sample that is not a number stops the engine', throws(() => detect(new Float64Array(5000).fill(NaN), fs)));
   console.log(bad ? `${bad} of ${n} checks failed` : `${n} of ${n} checks pass`);
   return bad ? 1 : 0;
@@ -268,7 +271,7 @@ function main(argv) {
     if (r.flaggedPct !== null) console.log(`flagged: ${r.flagged} of ${r.scored} windows of ${BEATS} beats, ${r.flaggedPct.toFixed(1)} % of the analysed time`);
     for (const e of r.episodes) console.log(`episode: from ${clock(e.startSec)} after the start of the part read, ${e.minutes} minutes`);
     for (const w of r.warnings) console.log('WARNING: ' + w + '.');
-    console.log(`beats: ${r.beats} · hours: ${r.hours} · hours read: ${r.hoursRead}`);
+    console.log(`beats: ${r.beats} · hours: ${r.hours} · hours read: ${r.hoursRead}${r.beatCoverPct === null ? '' : ` · beats are in ${r.beatCoverPct} % of it`}`);
     console.log(NOTE);
     console.log('Not a medical device. A clear screen does not exclude atrial fibrillation.');
   }

@@ -1,0 +1,255 @@
+{
+  "tool": "tests/open-sets.mjs, with screen.mjs of version 0.3, signal 1",
+  "answers": {
+    "afdb": {
+      "short-episode": 9,
+      "no-af": 3,
+      "possible-af": 10,
+      "insufficient": 1
+    },
+    "mitdb": {
+      "no-af": 39,
+      "possible-af": 9
+    },
+    "nsrdb": {
+      "no-af": 18
+    },
+    "half-a": {
+      "no-af": 554,
+      "insufficient": 4,
+      "possible-af": 2
+    }
+  },
+  "noLabel": {
+    "records": 618,
+    "hours": 624.3,
+    "answers": {
+      "no-af": 610,
+      "possible-af": 4,
+      "insufficient": 4
+    },
+    "possibleAfBySet": {
+      "mitdb": 2,
+      "half-a": 2
+    },
+    "hoursWithNoBeats": 54.9
+  },
+  "labelledUnderCut": [
+    {
+      "record": "afdb 04015",
+      "answer": "short-episode",
+      "longestLabelSec": 134,
+      "episodes": 3,
+      "insideLabelPct": [
+        29,
+        4,
+        0
+      ]
+    },
+    {
+      "record": "afdb 04043",
+      "answer": "short-episode",
+      "longestLabelSec": 439,
+      "episodes": 9,
+      "insideLabelPct": [
+        98,
+        96,
+        99,
+        88,
+        85,
+        98,
+        100,
+        100,
+        100
+      ]
+    },
+    {
+      "record": "afdb 04048",
+      "answer": "no-af",
+      "longestLabelSec": 154,
+      "episodes": 0,
+      "insideLabelPct": []
+    },
+    {
+      "record": "afdb 04126",
+      "answer": "short-episode",
+      "longestLabelSec": 507,
+      "episodes": 2,
+      "insideLabelPct": [
+        100,
+        96
+      ]
+    },
+    {
+      "record": "afdb 04908",
+      "answer": "short-episode",
+      "longestLabelSec": 825,
+      "episodes": 5,
+      "insideLabelPct": [
+        100,
+        100,
+        100,
+        100,
+        100
+      ]
+    },
+    {
+      "record": "afdb 05091",
+      "answer": "no-af",
+      "longestLabelSec": 43,
+      "episodes": 0,
+      "insideLabelPct": []
+    },
+    {
+      "record": "afdb 05261",
+      "answer": "short-episode",
+      "longestLabelSec": 330,
+      "episodes": 1,
+      "insideLabelPct": [
+        100
+      ]
+    },
+    {
+      "record": "afdb 06453",
+      "answer": "no-af",
+      "longestLabelSec": 151,
+      "episodes": 0,
+      "insideLabelPct": []
+    },
+    {
+      "record": "afdb 07910",
+      "answer": "short-episode",
+      "longestLabelSec": 3858,
+      "episodes": 2,
+      "insideLabelPct": [
+        100,
+        100
+      ]
+    },
+    {
+      "record": "afdb 08219",
+      "answer": "short-episode",
+      "longestLabelSec": 773,
+      "episodes": 11,
+      "insideLabelPct": [
+        100,
+        99,
+        100,
+        100,
+        96,
+        86,
+        94,
+        81,
+        89,
+        90,
+        90
+      ]
+    },
+    {
+      "record": "afdb 08378",
+      "answer": "short-episode",
+      "longestLabelSec": 6157,
+      "episodes": 2,
+      "insideLabelPct": [
+        100,
+        97
+      ]
+    },
+    {
+      "record": "afdb 08434",
+      "answer": "short-episode",
+      "longestLabelSec": 671,
+      "episodes": 1,
+      "insideLabelPct": [
+        95
+      ]
+    },
+    {
+      "record": "mitdb 217",
+      "answer": "no-af",
+      "longestLabelSec": 50,
+      "episodes": 0,
+      "insideLabelPct": []
+    }
+  ],
+  "hoursOfLabelledRecordsOutsideTheLabels": 140.8,
+  "byLength": [
+    {
+      "windows": 3,
+      "foundOfLabelledUnderCut": 11,
+      "noLabelUnderCutWithRun": 3,
+      "runsWithNoLabelInThemPer100h": 2.84
+    },
+    {
+      "windows": 4,
+      "foundOfLabelledUnderCut": 10,
+      "noLabelUnderCutWithRun": 1,
+      "runsWithNoLabelInThemPer100h": 1.42
+    },
+    {
+      "windows": 5,
+      "foundOfLabelledUnderCut": 9,
+      "noLabelUnderCutWithRun": 0,
+      "runsWithNoLabelInThemPer100h": 0.71
+    },
+    {
+      "windows": 6,
+      "foundOfLabelledUnderCut": 9,
+      "noLabelUnderCutWithRun": 0,
+      "runsWithNoLabelInThemPer100h": 0.71
+    },
+    {
+      "windows": 8,
+      "foundOfLabelledUnderCut": 9,
+      "noLabelUnderCutWithRun": 0,
+      "runsWithNoLabelInThemPer100h": 0
+    }
+  ],
+  "shortestEpisodeMinutes": 2.3,
+  "halfAOnThePathOfTheRead": {
+    "no-af": 543,
+    "insufficient": 13,
+    "short-episode": 1,
+    "possible-af": 3
+  },
+  "healthyWithAnotherStart": {
+    "0 s later": {
+      "no-af": 18
+    },
+    "1 s later": {
+      "no-af": 18
+    },
+    "10 s later": {
+      "no-af": 18
+    },
+    "600 s later": {
+      "no-af": 18
+    },
+    "3600 s later": {
+      "no-af": 16,
+      "short-episode": 2
+    },
+    "7200 s later": {
+      "no-af": 18
+    }
+  },
+  "madeUpNoise": {
+    "firstHour": {
+      "no-af": 18
+    },
+    "firstHourWithBursts": {
+      "no-af": 12,
+      "possible-af": 5,
+      "short-episode": 1
+    },
+    "burstsAndNoHeart": {
+      "possible-af": 20
+    }
+  },
+  "warned": {
+    "afdb": 7,
+    "mitdb": 1,
+    "nsrdb": 18,
+    "half-a": 22
+  }
+}

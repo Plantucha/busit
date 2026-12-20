@@ -74,16 +74,28 @@ The old rule is still here, with no change: `run.mjs`, its [README](README-0.1.m
 
 No blind read has tested these two rules. Their numbers come from the open sets on which we selected them.
 
-**Short episodes.** Five windows are 320 beats, about 4 to 5 minutes.
+`node tests/open-sets.mjs` makes the numbers again, and [`tests/open-sets.result.json`](tests/open-sets.result.json) has our run.
 
-| open records, signal 1 | `short-episode` |
-|---|---|
-| 13 records of `afdb` and `mitdb` with fibrillation or flutter in the labels, and under the 30 % cut | 9 |
-| 611 records of `mitdb`, `nsrdb` and half A with no such label, about 624 hours | 0 |
+**Short episodes.** Five windows are 320 beats. That is 2.1 minutes at 150 beats per minute, and 5.3 minutes at 60.
 
-In the 4 other records, the longest labelled episode has 154 seconds or less. With 4 windows, the tool found 11 of the 13, with 1 false
-answer. We selected 5 for that reason. In the parts of the labelled records without
-fibrillation, a false run of 5 windows came 0.78 times in 100 hours.
+| open records, signal 1 | records | `possible-af` | `short-episode` | `no-af` | `insufficient` |
+|---|---|---|---|---|---|
+| fibrillation or flutter in the labels, share under the 30 % cut, signal readable | 13 | 0 | **9** | 4 | 0 |
+| no such label: `mitdb`, `nsrdb` and half A, 624 hours | 618 | **4** | **0** | 610 | 4 |
+
+- **The false answers of the whole tool in the second row are 4, not 0.** They are `possible-af`: 2 in `mitdb` and 2 in half A. Of the 624
+  hours, 55 have no beats.
+- **We selected the length of 5 on these same records.** With 4 windows, the tool found 10 of the 13, and one more record of the second row had
+  a false run.
+- **The result depends on the lead and on the start.** On the lead of the false-alarm read, 1 of the 560 people of half A reads
+  `short-episode`. When each `nsrdb` record starts 1 hour later, 2 of the 18 healthy people read it. Starts at 1 s, 10 s, 10 minutes and
+  2 hours gave none.
+- **In one of these two people, a shift of 1 second changes the answer.** A second session of the assistant found this.
+- **The 2 of 560 of half B says nothing about `short-episode`.** That read counted only `possible-af`.
+- **One of the 9 records is weak.** In `04015`, 29 %, 4 % and 0 % of its three episodes are inside a label. In the other 8 records it is 81 % or more.
+- **The labelled records have false runs too.** A run of 5 windows that touches no label came 0.71 times in 100 hours outside the labels.
+
+In the 4 other records of the first row, the longest labelled episode has 154 seconds or less.
 
 **Too few beats.** Record `07162` of `afdb` has fibrillation for its whole 10 hours. Its signal 1 is very small, and the engine found beats in
 only 2.9 % of it. Version 0.2 read `no-af` there, which is false comfort. Version 0.3 reads `insufficient` and tells you to try another
@@ -160,14 +172,18 @@ A regular heart with deep breathing. Less is better:
 - **Slow fibrillation with almost even beats has little evidence.** In `afdb` and `mitdb`, 867 windows have fibrillation under 80 beats per
   minute. Only 4 of them have a spread under 0.14, and version 0.2 found 3.
 - **A very large breathing swing at 90 beats per minute still gives a false alarm.**
-- **The lead matters.** The false-alarm read used the second ECG signal at 250 Hz. `screen.mjs` takes signal 1 at its own rate. On half A, 9 of 560
-  answers differ between the two. The alarms are 3 on the path of the read, and 2 on the default path.
+- **The lead matters.** The false-alarm read used the second ECG signal at 250 Hz. `screen.mjs` takes signal 1 at its own rate. On half A, 11 of 560
+  answers of version 0.3 differ between the two. The alarms are 3 on the path of the read, and 2 on the default path.
 - **An absent sample can remove a large part of a record.** The tool reads only the longest part with no absent sample, as in the read of
   CPSC2021. It prints a warning.
-- **A long stretch with no beats counts as time with no fibrillation.** It can hide an alarm. The tool prints a warning, and it reads
-  `insufficient` only when beats are in less than half of the signal.
+- **A long stretch with no beats counts as time with no fibrillation.** It can hide an alarm. The tool prints how much of the signal
+  has beats. It prints a warning when more than 1 minute or more than 5 % has none. It reads `insufficient` only when beats are in less than half of the signal.
 - **The figure of 95.6 % in `afdb` counts only the windows that the engine made.** In signal 1 of `07162` it made 24 windows in 10 hours, so
   almost all of that fibrillation is outside the figure.
+- **Noise can look like fibrillation.** We added made-up bursts of noise, about one each second, to the first hour of the 18 healthy records of
+  `nsrdb`. Then 5 read `possible-af` and 1 read `short-episode`. Bursts with no heartbeat at all read `possible-af` in 20 of 20 records.
+- **Frequent extra beats can give a false alarm.** The records 200 and 208 of `mitdb` have many extra beats and no fibrillation label. Both read
+  `possible-af`.
 - **A very small signal gets no amplification.** On made-up noise, amplification gave false alarms.
 - **A record with only episodes under 5 windows reads `no-af`.** Of the 13 open records with little fibrillation or flutter, the tool missed 4.
 - **Flutter has no answer.** The blind read had 13 windows of it.

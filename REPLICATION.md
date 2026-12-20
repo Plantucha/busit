@@ -174,6 +174,10 @@ The engine and its two reads are the same for both versions.
 
 `tests/original.py` gives one signal to the original program. The files in `blind-read-0.2/cpsc2021/tenhz/shim/` stand in for packages that its detector imports but does not need here.
 
+**The numbers of version 0.3.** The sets `afdb`, `mitdb` and `nsrdb` are whole. The folder for `--half-a` has the 560 records of `blind-read-0.2/half-b/half-a.txt`:
+
+    node tests/open-sets.mjs --afdb afdb --mitdb mitdb --nsrdb nsrdb --half-a half-a
+
 **The two reads.** The folder `blind-read-0.2/` has the programs, and the plans in `pre-statements/` have their hashes. The programs check
 the hash of each file before they start. Their paths are those of the computer of the study, so change `PATHS` for your folders. After
 that change, the check names the changed file.
