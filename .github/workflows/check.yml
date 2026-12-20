@@ -24,11 +24,13 @@ jobs:
           node-version: ${{ matrix.node }}
       - name: The frozen files have their bytes
         run: sha256sum --check --strict --quiet FROZEN.sha256
-      - name: No file of vendor/, false-alarm/ or pre-statements/ is absent from the list
+      - name: No file of vendor/, third-party/, false-alarm/, blind-read-0.2/ or pre-statements/ is absent from the list
         run: |
-          git ls-files vendor 'false-alarm/*.mjs' 'pre-statements/*.md' 'pre-statements/*.tsr' | LC_ALL=C sort > /tmp/have
-          awk '{print $2}' FROZEN.sha256 | grep -E '^(vendor|false-alarm|pre-statements)/' | LC_ALL=C sort > /tmp/listed
+          git ls-files vendor third-party blind-read-0.2 'false-alarm/*.mjs' 'pre-statements/*.md' 'pre-statements/*.tsr' | LC_ALL=C sort > /tmp/have
+          awk '{print $2}' FROZEN.sha256 | grep -E '^(vendor|third-party|blind-read-0.2|false-alarm|pre-statements)/' | LC_ALL=C sort > /tmp/listed
           diff /tmp/have /tmp/listed
+      - name: Self-test of version 0.2
+        run: node screen.mjs --selftest
       - name: Self-test of the first design
         run: node busit.mjs --selftest
       - name: Self-test of the frozen tool

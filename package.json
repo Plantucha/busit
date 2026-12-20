@@ -1,10 +1,10 @@
 {
   "name": "busit",
   "private": true,
-  "description": "A screen for atrial fibrillation from the beat intervals of one ECG lead. Not a medical device.",
+  "description": "A screen for atrial fibrillation from one ECG lead. Not a medical device.",
   "license": "Apache-2.0",
   "engines": { "node": ">=22" },
   "scripts": {
-    "test": "node busit.mjs --selftest && node busit2.mjs --selftest && node run.mjs --selftest && node tests/features.mjs"
+    "test": "node screen.mjs --selftest && node busit.mjs --selftest && node busit2.mjs --selftest && node run.mjs --selftest && node tests/features.mjs"
   }
 }

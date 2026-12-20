@@ -1,9 +1,10 @@
 // Copyright 2026 Michal Planicka
 // SPDX-License-Identifier: Apache-2.0
 /*
- * made-up-limits.mjs — two limits of the frozen Busit rule, on made-up ECG only.
+ * made-up-limits.mjs — the two weak points of Busit 0.1, on made-up ECG only.
  *
- *   node tests/made-up-limits.mjs
+ *   node tests/made-up-limits.mjs          version 0.2
+ *   node tests/made-up-limits.mjs --old    version 0.1
  *
  * Table 1: random beat intervals without a P wave, as in fibrillation. How often does the rule see them?
  * Table 2: a regular heart with a breathing swing, as in a healthy person. How often does it give an alarm?
@@ -11,7 +12,7 @@
  * No person is in this file. It came after the blind reads, and no stamp covers it. It reports, and it
  * has no pass or fail. The signal is clean, so a real recording can do worse.
  */
-import { screen } from '../run.mjs';
+const { screen } = await import(process.argv.includes('--old') ? '../run.mjs' : '../screen.mjs');
 
 const FS = 250,
   BEATS = 640, // 20 windows of 32 intervals, about

@@ -2,19 +2,19 @@
 # SPDX-License-Identifier: Apache-2.0
 cff-version: 1.2.0
 message: "If you use this rule or its figures, cite this repository and the ECG sets in ATTRIBUTION.md."
-title: "Busit: a screen for atrial fibrillation from the beat intervals of one ECG lead"
+title: "Busit: a screen for atrial fibrillation from one ECG lead"
 abstract: >-
-  A rule that flags atrial fibrillation in windows of 32 beat intervals. Three open ECG sets
-  selected its settings, and one blind read tested it on a fourth set. A second read measured its
-  false alarms in people without known fibrillation, and that study is a FAIL. Code and texts are
-  under Apache-2.0. Not a medical device.
+  A screen for atrial fibrillation from one ECG lead. Version 0.2 is a JavaScript port of the open
+  method tenhz-af v2.2 by Titus Jayarathna. The original had two reads with stamped plans: a blind
+  read of sensitivity on CPSC2021, and a held-out read of false alarms on Autonomic Aging. The old
+  rule of version 0.1 is still here. Code and texts are under Apache-2.0. Not a medical device.
 type: software
 authors:
   - family-names: Planicka
     given-names: Michal
     orcid: "https://orcid.org/0009-0008-3501-3596"
-version: 0.1.2
-date-released: "2026-12-19"
+version: 0.2.0
+date-released: "2026-12-20"
 doi: 10.5281/zenodo.25418381
 repository-code: "https://github.com/Plantucha/busit"
 license: Apache-2.0
@@ -25,6 +25,36 @@ keywords:
   - open data
   - pre-registration
 references:
+  - type: software
+    title: "tenhz-af: atrial fibrillation detection from a 10 Hz min-max ECG"
+    authors:
+      - family-names: Jayarathna
+        given-names: Titus
+    version: v2.2
+    commit: 30b7651ef9ab6778f70368fb7cf7cecd8137a0de
+    repository-code: "https://github.com/titusnkumara/tenhz-af"
+    license: MIT
+    year: 2026
+    notes: "The engine of version 0.2."
+  - type: data
+    title: "Paroxysmal Atrial Fibrillation Events Detection from Dynamic ECG Recordings: The 4th China Physiological Signal Challenge 2021"
+    authors:
+      - family-names: Wang
+        given-names: Xingyao
+      - family-names: Ma
+        given-names: Caiyun
+      - family-names: Zhang
+        given-names: Xiangyu
+      - family-names: Gao
+        given-names: Hongxiang
+      - family-names: Clifford
+        given-names: Gari
+      - family-names: Liu
+        given-names: Chengyu
+    version: 1.0.0
+    doi: 10.13026/ksya-qw89
+    year: 2021
+    notes: "The blind read of version 0.2."
   - type: software
     title: "Tepna — Physiological-Signal Analysis Suite"
     authors:

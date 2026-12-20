@@ -1,0 +1,151 @@
+{
+ "name": "v2.2",
+ "created_utc": "2026-12-17T00:00:00+00:00",
+ "description": "One model, two modes. A: 10 Hz only (interval model + min-max timing evidence). B: A plus a P-wave check on 8 s of 20 Hz signal (160 numbers) once a minute, used only when the buffers are supplied.",
+ "status": "frozen before scoring. Every fitted number comes from MITDB only: rhythm-unit weights, noise estimate, noise ramp, timing evidence, HMM stay probabilities. v2.1's operating-point offset and its four link constants, which were chosen on the external databases, are removed: the rhythm unit's log-odds are used as they are. Chosen during development with the external databases in view: which five RR features, their parameters, and the timing measure's settings. The scale (raw log-odds rather than a Platt fit) was chosen by record-wise 8-fold cross-validation on MITDB (F1 77.47 against 74.85) before any external database was scored.",
+ "interval_model": {
+  "name": "sky-P",
+  "created_utc": "2026-12-01T10:25:29+00:00",
+  "training": "weights fitted on MITDB only (48 records, 8 shifted grids, 13279 windows, 1530 AF), one L2 logistic unit, C=0.03, balanced classes",
+  "tuning": "none on external data for the operating point (v2.1's offset +1.25 and link constants removed in v2.2); feature choice made with error analysis on the external databases during v2 development",
+  "features": [
+   "p_nec_rel",
+   "sampen",
+   "p_ac2_x",
+   "fastp65",
+   "slowsmp"
+  ],
+  "feature_params": {
+   "prem": 0.85,
+   "comp": 1.15,
+   "minlen": 24
+  },
+  "lo": [
+   4.0,
+   -0.0,
+   -0.7394048171579422,
+   0.0,
+   0.0
+  ],
+  "hi": [
+   55.0,
+   3.0081547935525483,
+   0.9780823365882492,
+   0.27083333333333337,
+   0.8105101077632815
+  ],
+  "mu": [
+   23.415618645982377,
+   0.6854630948619332,
+   0.11224478507456692,
+   0.013310490247759625,
+   0.017746289684228107
+  ],
+  "sd": [
+   12.81248967259188,
+   0.5707203080528099,
+   0.30444527755295986,
+   0.0333588552258188,
+   0.05514835127792138
+  ],
+  "weights": [
+   1.5457261154256088,
+   2.2618490401175397,
+   -0.7129722025881997,
+   0.5726077176658926,
+   -1.1763713239984452
+  ],
+  "bias": -4.211144807514495,
+  "offset": 0.0,
+  "link": {
+   "sp": 1.0,
+   "gp": 1.0,
+   "sn": 1.0,
+   "gn": 1.0
+  },
+  "senior": {
+   "kde_width": 0.05,
+   "peak_prom": 0.01,
+   "min_windows": 50,
+   "hmm": [
+    0.99,
+    0.95
+   ],
+   "hr": [
+    20,
+    300
+   ],
+   "noise_thresh": 2.0,
+   "adaptive": true,
+   "temper": null
+  }
+ },
+ "timing": {
+  "gap_ms": 80.0,
+  "span_ms": 240.0,
+  "bin_ms": 10.0,
+  "slot_bins": 3,
+  "n_points": 4,
+  "min_beats": 8,
+  "centre": 0.45,
+  "scale": 0.15,
+  "clip": [
+   -1.0,
+   1.0
+  ],
+  "weight": 1.0,
+  "record_percentile": 90.0,
+  "record_min": 0.45,
+  "amp_gap_ms": 60.0,
+  "amp_span_ms": 240.0,
+  "amp_percentile": 90.0,
+  "amp_max": 0.2,
+  "lr": {
+   "b0": -0.386706968983054,
+   "b_c": -1.26791892022876,
+   "b_amp": -0.5938601280760206,
+   "mu": [
+    0.32986836811845044,
+    0.397141770225892
+   ],
+   "sd": [
+    0.1252625386015958,
+    0.37450852878331686
+   ],
+   "note": "timing evidence fitted on the noisy MITDB copies of tools/train_guard.py (46 recordings x 8), MITDB AF labels; no cap, no gates"
+  }
+ },
+ "pcheck": {
+  "rate_hz": 20.0,
+  "duration_s": 8.0,
+  "first_s": 30.0,
+  "every_s": 60.0,
+  "pad_s": 3.0,
+  "highpass_hz": 1.0,
+  "highpass_order": 2,
+  "seg_ms": [
+   -240.0,
+   -60.0
+  ],
+  "seg_step_ms": 10.0,
+  "tail_s": 0.1,
+  "min_beats": 3,
+  "rebuild": "cubic spline",
+  "centre": 0.6,
+  "clip": [
+   -0.4,
+   0.6
+  ],
+  "weight": 3.0,
+  "noise_gate_db": 16.0,
+  "max_distance_s": 90.0
+ },
+ "derived_from": "v2.1 (v2/model_v2.1.json, sha256 f5de2e91...): interval_model.offset set to 0 and the link to the identity; nothing else changed",
+ "noise_ramp": {
+  "zero_db": 3.75,
+  "full_db": 12.0,
+  "applies_to": "recalibrated log-odds and the added evidence (timing; P check in mode B), before the HMM; replaces tempering below 2 dB and the 2 dB gate on the added evidence",
+  "zero_rule": "noisy MITDB (9 versions: clean; electrode motion and mixed NSTDB noise at 12, 6, 0, -6 dB): isotonic fit of the share of non-AF windows whose evidence points to AF against the noise estimate; zero_db is the first 0.05 dB step at which that share falls below one half",
+  "full_rule": "noisy MITDB: TiTen beat-detection F1 starts to fall at a true SNR of 12 dB (99.6 clean, 97.2 at 12 dB electrode motion; the estimate reads 12.4 there)"
+ }
+}

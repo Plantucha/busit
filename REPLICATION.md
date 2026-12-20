@@ -5,6 +5,8 @@ SPDX-License-Identifier: Apache-2.0
 
 # Repeat the study
 
+Steps 1 to 9 are for version 0.1. [Step 10](#10-version-02) is for version 0.2.
+
 One author made this study, with sessions of one AI assistant. The time stamps show when each text existed. They cannot
 show that the read was honest. Only a second group can show that, and no group has done it yet.
 
@@ -83,7 +85,7 @@ files first.
     sha256sum rule-2.json
 
 The capture prints 89 records and 2 refused: two records of `afdb` have no signal file. The fit prints 305 eligible candidates of 1980,
-and the figures of the [model card](model-cards/busit.md). The last digest must be the one of step 1.
+and the figures of the [model card](model-cards/busit-0.1.md). The last digest must be the one of step 1.
 The capture took 18 minutes for this study, and the fit took nine. [`fit-logs/`](fit-logs/README.md) has the logs and the times.
 
 **The first design** has the same commands with `busit.mjs`, and it writes `rule.json`. It prints 141 eligible candidates of 896. Its
@@ -156,3 +158,20 @@ An outside reader found these points. `busit2.mjs` cannot change, and none of th
 - `score` prints the heading `new rule` two times. The second one is above the rates of the windows with a null share.
 - An import of `busit2.mjs` alone uses the divisor n-1 for the spread. The spread is then about 2 % too high. Each command of the tool
   selects n first, and so does `run.mjs`.
+
+## 10. Version 0.2
+
+    npm test
+    node tests/made-up-limits.mjs
+
+**The port against the original.** You need Python with NumPy and SciPy, and the original at commit `30b7651e`. The sets are public:
+
+    git clone https://github.com/titusnkumara/tenhz-af
+    git -C tenhz-af switch --detach 30b7651e
+    node tests/parity.mjs --tool tenhz-af --row blind-read-0.2/cpsc2021/tenhz/row.py --set afdb --set mitdb --set nsrdb
+
+`row.py` gives one signal to the original program. The files in `shim/` stand in for packages that its detector imports but does not need here.
+
+**The two reads.** The folder `blind-read-0.2/` has the programs, and the plans in `pre-statements/` have their hashes. The programs check
+the hash of each file before they start. Their paths are those of the computer of the study, so change `PATHS` for your folders. After
+that change, the check names the changed file.
